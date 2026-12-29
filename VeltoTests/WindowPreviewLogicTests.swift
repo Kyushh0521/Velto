@@ -73,7 +73,7 @@ final class WindowPreviewLogicTests: XCTestCase {
         ]
         XCTAssertEqual(SwitcherSelection.filtered(windows, query: "").count, 3)
         XCTAssertEqual(SwitcherSelection.filtered(windows, query: "safari").count, 2)
-        XCTAssertEqual(SwitcherSelection.filtered(windows, query: "click").first?.id, "2")
+        XCTAssertEqual(SwitcherSelection.filtered(windows, query: "velt").first?.id, "2")
         XCTAssertTrue(SwitcherSelection.filtered(windows, query: "不存在").isEmpty)
     }
 
