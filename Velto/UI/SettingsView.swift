@@ -1,5 +1,5 @@
-// [INPUT]: 依赖 SwiftUI、AppKit (NSOpenPanel)、UniformTypeIdentifiers、App/AppState、MenuBarIconPickerSection、StatusBadgeView 与 StudioAttributionView
-// [OUTPUT]: 提供完整的原生 macOS 偏好设置、权限引导与关于窗口 SettingsView（含中键新开窗口、状态栏图标画廊、全部最小化快捷键、实时更新、开源致谢与灵感提供）
+// [INPUT]: 依赖 SwiftUI、AppKit (NSOpenPanel)、UniformTypeIdentifiers、App/AppState、StatusBadgeView 与 StudioAttributionView
+// [OUTPUT]: 提供完整的原生 macOS 偏好设置、权限引导与关于窗口 SettingsView（含中键新开窗口、全部最小化快捷键、实时更新、开源致谢与灵感提供）
 // [POS]: UI 模块的深度配置视图，承载所有偏好开关、排除应用列表、辅助功能权限诊断、在线更新与开源致谢
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
@@ -226,8 +226,6 @@ struct SettingsView: View {
             } header: {
                 Text(L10n.t("Window Previews & Switcher", "窗口预览与切换"))
             }
-
-            MenuBarIconPickerSection(appState: appState)
 
             Section {
                 Toggle(isOn: $appState.minimizeAllHotkeyEnabled) {
@@ -501,40 +499,6 @@ struct SettingsView: View {
                     .font(.caption.weight(.semibold))
                 Spacer()
             }
-
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2.5) {
-                    HStack(spacing: 6) {
-                        Text("Status Trio")
-                            .font(.caption.weight(.semibold))
-                        Text("Apache-2.0")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(.quaternary.opacity(0.8), in: Capsule())
-                    }
-
-                    Text("Copyright 2026 lingyired · iPhone Duo 融合状态栏图标与多样式几何设计改编自 lingyired/status-trio。")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 6)
-
-                Button {
-                    appState.openStatusTrioRepository()
-                } label: {
-                    Text("访问项目 ↗")
-                        .font(.caption2.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-            }
-
-            Divider()
-                .opacity(0.4)
 
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2.5) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0 — 2026-12-29
+- Windows-style Alt+Tab: hold the modifier to open the switcher, Tab/arrows move the selection, release to switch; now includes every window — minimized, on other desktops, hidden apps, and accessory apps
+- Removed the customizable Status Trio menu bar icon; the two-window glyph is now the only menu bar icon
+- Windows 式 ⌥Tab：按住打开、Tab/方向键移动选择、松开切换，包含全部窗口（最小化/其它桌面/隐藏应用/accessory 应用）；删除 Status Trio 菜单栏图标功能
+
 ## v1.2.0 — 2026-12-29
 - Panel fade & scale animation (toggleable), preview keyboard navigation (arrow keys + Return, Esc to close), excluded-apps list now also applies to Dock previews
 - Switcher groups windows by app (toggleable in Settings); first-launch onboarding guide; in-app language selection (English default, Simplified Chinese available)

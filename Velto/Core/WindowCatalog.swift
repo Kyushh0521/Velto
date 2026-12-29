@@ -64,8 +64,10 @@ final class WindowCatalog {
     func allWindows(excludingBundleIdentifiers: Set<String> = []) async -> [WindowDescriptor] {
         let ownBundleID = Bundle.main.bundleIdentifier?.lowercased()
         let excluded = Set(excludingBundleIdentifiers.map { $0.lowercased() })
+        // 全部窗口：常规应用 + 带窗口的 accessory 应用（菜单栏工具等），
+        // 含最小化、其它桌面与已隐藏应用的窗口，与 Windows Alt+Tab 一致。
         let apps = NSWorkspace.shared.runningApplications.filter { app in
-            guard app.activationPolicy == .regular,
+            guard app.activationPolicy == .regular || app.activationPolicy == .accessory,
                   let bundleID = app.bundleIdentifier?.lowercased() else {
                 return false
             }
@@ -319,6 +321,22 @@ final class WindowCatalog {
                 isOnScreen: matched.map { onScreenIDs.contains($0.windowID) } ?? false,
                 zOrder: matched?.zOrder ?? (10_000 + index),
                 axWindow: AXWindowBox(element: axWindow)
+            ))
+        }
+        // AX 未覆盖的普通窗口（如部分应用的独立面板）也补齐，确保不漏窗。
+        for entry in unmatchedCG {
+            result.append(WindowDescriptor(
+                id: "cg-\(entry.windowID)",
+                cgWindowID: entry.windowID,
+                processIdentifier: pid,
+                appName: appName,
+                bundleIdentifier: bundleID,
+                title: entry.title,
+                frame: entry.frame,
+                isMinimized: false,
+                isOnScreen: onScreenIDs.contains(entry.windowID),
+                zOrder: entry.zOrder,
+                axWindow: nil
             ))
         }
         return sortedForSwitcher(result)

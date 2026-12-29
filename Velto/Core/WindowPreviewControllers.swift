@@ -651,6 +651,12 @@ final class AltTabSwitcherController {
         case Int64(kVK_Tab), Int64(kVK_ANSI_Grave):
             cycle(reverse: flags.contains(.maskShift))
             return true
+        case Int64(kVK_RightArrow), Int64(kVK_DownArrow):
+            cycle(reverse: false)
+            return true
+        case Int64(kVK_LeftArrow), Int64(kVK_UpArrow):
+            cycle(reverse: true)
+            return true
         case Int64(kVK_Escape):
             cancel()
             return true

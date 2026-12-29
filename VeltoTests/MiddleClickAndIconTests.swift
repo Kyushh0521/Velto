@@ -183,77 +183,13 @@ struct NewWindowMenuMatcherTests {
 }
 
 // ============================================================================
-// Status Trio 信号映射、图标渲染与偏好持久化测试
+// 偏好持久化测试
 // ============================================================================
 
-@Suite("Status Trio 图标与新增偏好持久化")
+@Suite("偏好持久化")
 @MainActor
-struct StatusTrioAndPreferencesTests {
-    @Test("Wi-Fi RSSI 档位与四点音量映射符合 Status Trio 阈值")
-    func wifiAndVolumeThresholds() {
-        #expect(StatusTrioSnapshot.wifiBars(rssi: -55) == 3)
-        #expect(StatusTrioSnapshot.wifiBars(rssi: -70) == 3)
-        #expect(StatusTrioSnapshot.wifiBars(rssi: -75) == 2)
-        #expect(StatusTrioSnapshot.wifiBars(rssi: -82) == 1)
-        #expect(StatusTrioSnapshot.wifiBars(rssi: -95) == 0)
-        #expect(StatusTrioSnapshot.wifiBars(rssi: nil) == 0)
-
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 0.8, isMuted: true) == 0)
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 0.0, isMuted: false) == 0)
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 0.2, isMuted: false) == 1)
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 0.5, isMuted: false) == 2)
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 0.7, isMuted: false) == 3)
-        #expect(StatusTrioSnapshot.volumeSteps(scalar: 1.0, isMuted: false) == 4)
-    }
-
-    @Test("StatusTrioIconRenderer 所有预设与多样式组合均输出高清 Template NSImage")
-    func rendererProducesTemplateImageForAllPresets() {
-        for preset in StatusTrioPreset.allCases {
-            let image = StatusTrioIconRenderer.renderTemplateImage(
-                snapshot: .preview,
-                options: preset.options,
-                pointSize: 20,
-                scale: 2
-            )
-            #expect(image.isTemplate == true)
-            #expect(image.size == NSSize(width: 20, height: 20))
-            #expect(image.representations.isEmpty == false)
-        }
-    }
-
-    @Test("输入法徽标映射正确区分中文、英文、日文与韩文输入源")
-    func inputSourceBadgeMapping() {
-        #expect(
-            StatusTrioSnapshot.inputSourceBadge(
-                sourceID: "com.apple.inputmethod.SCIM.ITABC",
-                languages: ["zh-Hans"],
-                localizedName: "简体拼音"
-            ) == "中"
-        )
-        #expect(
-            StatusTrioSnapshot.inputSourceBadge(
-                sourceID: "com.apple.keylayout.ABC",
-                languages: ["en"],
-                localizedName: "ABC"
-            ) == "A"
-        )
-        #expect(
-            StatusTrioSnapshot.inputSourceBadge(
-                sourceID: "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese",
-                languages: ["ja"],
-                localizedName: "ひらがな"
-            ) == "あ"
-        )
-        #expect(
-            StatusTrioSnapshot.inputSourceBadge(
-                sourceID: "com.apple.inputmethod.Korean.2SetKorean",
-                languages: ["ko"],
-                localizedName: "2-Set Korean"
-            ) == "한"
-        )
-    }
-
-    @Test("中键新开窗口默认关闭、菜单栏图标默认经典，自定义多样式配置写入后可完整还原")
+struct PreferencesTests {
+    @Test("中键新开窗口默认关闭，写入后可完整还原")
     func newPreferencesRoundTrip() throws {
         let suiteName = "com.winstonlab.velto.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -261,24 +197,12 @@ struct StatusTrioAndPreferencesTests {
 
         let store = PreferencesStore(defaults: defaults)
         #expect(store.middleClickNewWindowEnabled == false)
-        #expect(store.menuBarIconStyle == .classic)
-        #expect(store.statusTrioIconOptions == .classicDuo)
         #expect(store.makePolicyConfig().middleClickNewWindowEnabled == false)
 
-        let customOptions = StatusTrioIconOptions(
-            ringShape: .square,
-            centerContent: .batteryPercentage,
-            footerStyle: .arc,
-            topMarker: .percentage
-        )
         store.middleClickNewWindowEnabled = true
-        store.menuBarIconStyle = .statusTrio
-        store.statusTrioIconOptions = customOptions
 
         let reloaded = PreferencesStore(defaults: defaults)
         #expect(reloaded.middleClickNewWindowEnabled == true)
-        #expect(reloaded.menuBarIconStyle == .statusTrio)
-        #expect(reloaded.statusTrioIconOptions == customOptions)
         #expect(reloaded.makePolicyConfig().middleClickNewWindowEnabled == true)
     }
 }

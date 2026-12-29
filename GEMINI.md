@@ -14,8 +14,6 @@ project.yml - XcodeGen 工程描述文件，定义 Velto 应用与 VeltoTests �
 README.md - 英文版开源主页说明文档（默认展示，右上角可切换简体中文）
 README.zh-CN.md - 简体中文版开源说明文档
 LICENSE - MIT 开源协议（QingTengStudio）
-NOTICE - 第三方开源版权与归属声明（包含 Status Trio Copyright 2026 lingyired）
-THIRD_PARTY_LICENSES/StatusTrio-Apache-2.0.txt - Status Trio 所采用的 Apache License 2.0 完整协议原文
 Velto/Resources/Info.plist - 应用元数据，启用 LSUIElement 菜单栏模式并声明辅助功能与屏幕录制说明
 Velto/Resources/Velto.entitlements - 应用权限配置，关闭 App Sandbox 以支持全局 CGEventTap 与跨进程 AXUIElement
 </config>

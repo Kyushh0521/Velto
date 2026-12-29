@@ -1,4 +1,4 @@
-// [INPUT]: 依赖 Observation、AppKit、Core 模块（引擎、权限、ReleaseUpdater、GlobalHotkeyCenter、StatusTrioMonitor 与 StatusTrioIconRenderer）、Storage/PreferencesStore、App/LaunchAtLoginManager
+// [INPUT]: 依赖 Observation、AppKit、Core 模块（引擎、权限、ReleaseUpdater、GlobalHotkeyCenter）、Storage/PreferencesStore、App/LaunchAtLoginManager
 // [OUTPUT]: 提供全局可观察应用状态协调器 AppState，统一驱动菜单栏界面、设置窗口、底层监听引擎、中键新开窗口、iPhone Duo 状态栏图标、全部最小化热键与在线更新流程
 // [POS]: App 模块的状态中枢，连接 SwiftUI 视图层、Dock 事件引擎、硬件状态监听器、全局热键与 GitHub Release 更新服务
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
@@ -27,7 +27,6 @@ final class AppState {
     private let launchAtLoginManager: LaunchAtLoginManager
     private let updater: ReleaseUpdater
     private let hotkeyCenter: GlobalHotkeyCenter
-    private let statusTrioMonitor: StatusTrioMonitor
     private let windowCatalog: WindowCatalog
     private let thumbnailService: WindowThumbnailService
     private let dockPreviewController: DockPreviewController
@@ -123,28 +122,12 @@ final class AppState {
     /// 是否已获得屏幕录制权限（实时预览画面与窗口标题需要）。
     private(set) var hasScreenCapturePermission: Bool = false
 
-    var menuBarIconStyle: MenuBarIconStyle {
-        didSet {
-            preferences.menuBarIconStyle = menuBarIconStyle
-            syncStatusTrioMonitor()
-        }
-    }
-
-    var statusTrioIconOptions: StatusTrioIconOptions {
-        didSet {
-            preferences.statusTrioIconOptions = statusTrioIconOptions
-            refreshStatusTrioMenuBarImage()
-        }
-    }
-
     private(set) var hasAccessibilityPermission: Bool
     private(set) var engineStatus: EngineStatus = .stopped
     private(set) var lastAction: LastActionRecord?
     private(set) var launchAtLoginEnabled: Bool
     private(set) var launchAtLoginError: String?
     private(set) var updateStatus: UpdateStatus = .idle
-    private(set) var statusTrioSnapshot: StatusTrioSnapshot = .preview
-    private(set) var statusTrioMenuBarImage: NSImage
 
     var currentVersionString: String {
         updater.currentVersionString
@@ -172,24 +155,13 @@ final class AppState {
         self.altTabSwitcherEnabled = preferences.altTabSwitcherEnabled
         self.previewCustomization = preferences.previewCustomization
         self.language = preferences.language
-        self.menuBarIconStyle = preferences.menuBarIconStyle
-        let initialTrioOptions = preferences.statusTrioIconOptions
-        self.statusTrioIconOptions = initialTrioOptions
         self.hasAccessibilityPermission = isTestEnvironment ? false : AccessibilityPermission.isTrusted
         self.launchAtLoginEnabled = isTestEnvironment ? false : launchAtLoginManager.isEnabled
-        let backingScale = NSScreen.main?.backingScaleFactor ?? 2
-        self.statusTrioMenuBarImage = StatusTrioIconRenderer.renderTemplateImage(
-            snapshot: .preview,
-            options: initialTrioOptions,
-            pointSize: 20,
-            scale: backingScale
-        )
 
         let policyConfig = preferences.makePolicyConfig()
         self.engine = DockClickEngine(config: policyConfig)
 
         self.hotkeyCenter = GlobalHotkeyCenter()
-        self.statusTrioMonitor = StatusTrioMonitor()
         self.windowCatalog = WindowCatalog()
         self.thumbnailService = WindowThumbnailService()
         self.dockPreviewController = DockPreviewController(
@@ -224,16 +196,9 @@ final class AppState {
             Set(excludedApps.map(\.bundleIdentifier))
         )
 
-        self.statusTrioMonitor.onSnapshotChange = { [weak self] snapshot in
-            guard let self else { return }
-            self.statusTrioSnapshot = snapshot
-            self.refreshStatusTrioMenuBarImage()
-        }
-
         if !isTestEnvironment {
             syncEngineWithCurrentState()
             syncWindowPreviewFeatures()
-            syncStatusTrioMonitor()
             if !hasAccessibilityPermission {
                 startPermissionPolling()
             }
@@ -408,27 +373,8 @@ final class AppState {
         NSWorkspace.shared.open(Self.githubRepositoryURL)
     }
 
-    func openStatusTrioRepository() {
-        NSWorkspace.shared.open(StatusTrioIconRenderer.statusTrioRepositoryURL)
-    }
-
     func openInspirationWebsite() {
         NSWorkspace.shared.open(Self.inspirationWebsiteURL)
-    }
-
-    func applyStatusTrioPreset(_ preset: StatusTrioPreset) {
-        statusTrioIconOptions = preset.options
-        menuBarIconStyle = .statusTrio
-    }
-
-    private func refreshStatusTrioMenuBarImage() {
-        let scale = NSScreen.main?.backingScaleFactor ?? 2
-        statusTrioMenuBarImage = StatusTrioIconRenderer.renderTemplateImage(
-            snapshot: statusTrioSnapshot,
-            options: statusTrioIconOptions,
-            pointSize: 20,
-            scale: scale
-        )
     }
 
     // ========================================================================
@@ -524,17 +470,6 @@ final class AppState {
         guard !isTestEnvironment else { return }
         let shouldRegister = isEnabled && minimizeAllHotkeyEnabled && hasAccessibilityPermission
         hotkeyCenter.updateRegistration(preset: shouldRegister ? minimizeAllHotkeyPreset : nil)
-    }
-
-    /// 仅当用户切换为 iPhone Duo 信号图标时才启动硬件监听器，默认图标下零额外系统开销。
-    private func syncStatusTrioMonitor() {
-        guard !isTestEnvironment else { return }
-        switch menuBarIconStyle {
-        case .classic:
-            statusTrioMonitor.stop()
-        case .statusTrio:
-            statusTrioMonitor.start()
-        }
     }
 
     private func startPermissionPolling() {

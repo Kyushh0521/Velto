@@ -1,4 +1,4 @@
-// [INPUT]: 依赖 Foundation (UserDefaults)、Core/DockClickModels (MinimizeBehavior, ClickPolicyConfig)、Core/GlobalHotkeyCenter (GlobalHotkeyPreset) 与 Core/StatusTrioIconRenderer (MenuBarIconStyle)
+// [INPUT]: 依赖 Foundation (UserDefaults)、Core/DockClickModels (MinimizeBehavior, ClickPolicyConfig)、Core/GlobalHotkeyCenter (GlobalHotkeyPreset)
 // [OUTPUT]: 提供用户偏好持久化模型 ExcludedAppEntry 与存储封装 PreferencesStore（开关、动作模式、回退隐藏、排除名单、中键新开窗口、菜单栏图标风格与全部最小化快捷键）
 // [POS]: Storage 模块的唯一持久化入口，由 AppState 读取并同步给 DockClickEngine、GlobalHotkeyCenter 与菜单栏图标渲染器
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
@@ -31,8 +31,6 @@ final class PreferencesStore {
         static let minimizeAllHotkeyEnabled = "velto.minimizeAllHotkeyEnabled"
         static let minimizeAllHotkeyPreset = "velto.minimizeAllHotkeyPreset"
         static let middleClickNewWindowEnabled = "velto.middleClickNewWindowEnabled"
-        static let menuBarIconStyle = "velto.menuBarIconStyle"
-        static let statusTrioIconOptions = "velto.statusTrioIconOptions"
         static let dockPreviewEnabled = "velto.dockPreviewEnabled"
         static let altTabSwitcherEnabled = "velto.altTabSwitcherEnabled"
         static let previewHoverDelayMs = "velto.previewHoverDelayMs"
@@ -134,34 +132,7 @@ final class PreferencesStore {
     }
 
     /// 菜单栏常驻图标风格（默认使用 Velto 经典图标，可切换为 iPhone Duo 融合信号图标）。
-    var menuBarIconStyle: MenuBarIconStyle {
-        get {
-            guard let raw = defaults.string(forKey: Key.menuBarIconStyle),
-                  let style = MenuBarIconStyle(rawValue: raw) else {
-                return .classic
-            }
-            return style
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Key.menuBarIconStyle)
-        }
-    }
 
-    /// Status Trio 多样式组合配置（外框形状、中央内容、底部音量与顶部标识）。
-    var statusTrioIconOptions: StatusTrioIconOptions {
-        get {
-            guard let data = defaults.data(forKey: Key.statusTrioIconOptions),
-                  let decoded = try? JSONDecoder().decode(StatusTrioIconOptions.self, from: data) else {
-                return .classicDuo
-            }
-            return decoded
-        }
-        set {
-            if let encoded = try? JSONEncoder().encode(newValue) {
-                defaults.set(encoded, forKey: Key.statusTrioIconOptions)
-            }
-        }
-    }
 
     /// Dock 悬停实时窗口预览开关（默认开启；无屏幕录制权限时降级为图标+标题）。
     var dockPreviewEnabled: Bool {

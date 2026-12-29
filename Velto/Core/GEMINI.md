@@ -12,8 +12,5 @@ Member list
 - `DockClickEngine.swift`: 主 RunLoop 绑定的 `CGEventTap` 监听引擎，捕获左键最小化/一键还原与鼠标中键新开窗口、执行全部最小化批量动作，并自动恢复超时禁用与睡眠唤醒状态
 - `GlobalHotkeyCenter.swift`: Carbon `RegisterEventHotKey` 全局快捷键注册中心与 `GlobalHotkeyPreset` 预设模型，为全部最小化提供免 TCC 权限的热键触发
 - `ReleaseUpdater.swift`: `SemanticVersion` 版本比较、GitHub Releases 实时检查、流式下载 DMG、静默挂载校验及原子替换重启的一键更新引擎
-- `StatusTrioModels.swift`: 菜单栏图标主样式 `MenuBarIconStyle`、多样式组合配置 `StatusTrioIconOptions`（外框形状/中央内容/底部音量/顶部标识）、5 套精选预设 `StatusTrioPreset` 与实时状态快照 `StatusTrioSnapshot`
-- `StatusTrioIconRenderer.swift`: Status Trio 多样式菜单栏图标矢量渲染器，支持圆形/圆角方/直角方、四点/弧条音量与 CoreText 居中文字（致谢 Apache-2.0 开源项目 `lingyired/status-trio`）
-- `StatusTrioMonitor.swift`: 免额外权限的轻量硬件状态监听器，基于 IOKit、CoreWLAN/Network、CoreAudio 与 Carbon TIS 按需实时采集电量、Wi-Fi 信号、连续音量与当前键盘输入法
 
 [PROTOCOL]: Update this header on change, then check GEMINI.md
