@@ -29,9 +29,7 @@ struct MenuBarIconPickerSection: View {
                     subtitle: "Velto 经典样式",
                     isSelected: appState.menuBarIconStyle == .classic
                 ) {
-                    Image(systemName: "dock.arrow.down.rectangle")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(.primary)
+                    Image(nsImage: VeltoMenuBarIcon.image(filled: true))
                         .frame(width: 28, height: 28)
                 } onSelect: {
                     withAnimation(.snappy(duration: 0.18)) {
