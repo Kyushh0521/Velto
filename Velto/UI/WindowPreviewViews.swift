@@ -25,12 +25,32 @@ enum WindowPreviewLayout {
     static let panelPadding: CGFloat = 12
     static let headerHeight: CGFloat = 26
 
-    /// 预览条面板尺寸：横向排列卡片，超出屏幕可用宽度时封顶（内部横向滚动）。
-    static func previewPanelSize(windowCount: Int, maxWidth: CGFloat) -> CGSize {
-        let count = max(windowCount, 1)
-        let contentWidth = CGFloat(count) * cardWidth + CGFloat(count - 1) * cardSpacing
+    /// 单个预览框的高度上限：竖长窗口按比例缩窄，而不是无限拉高面板。
+    static var maxThumbnailHeight: CGFloat { cardWidth * 0.85 }
+
+    /// 为单个窗口规划符合其当前大小的边框：按窗口真实宽高比等比缩放，
+    /// 完整落入 cardWidth × maxThumbnailHeight 上限内；极端比例钳制宽高比，
+    /// 画面在框内居中留白，永不裁切。
+    static func thumbnailFrameSize(windowFrame: CGRect) -> CGSize {
+        guard windowFrame.width > 0, windowFrame.height > 0 else {
+            return CGSize(width: cardWidth, height: cardThumbnailHeight)
+        }
+        let aspect = min(max(windowFrame.width / windowFrame.height, 0.45), 2.8)
+        let width = min(cardWidth, maxThumbnailHeight * aspect)
+        return CGSize(width: width, height: width / aspect)
+    }
+
+    /// 预览条面板尺寸：总宽为各窗口边框宽之和，总高由最高边框决定，
+    /// 随窗口实际大小动态分配；超出屏幕可用宽度时封顶（内部横向滚动）。
+    static func previewPanelSize(windowFrames: [CGRect], maxWidth: CGFloat) -> CGSize {
+        let frames = windowFrames.isEmpty ? [CGRect.zero] : windowFrames
+        let sizes = frames.map(thumbnailFrameSize)
+        // 每张卡片在边框外还有 6pt 内边距。
+        let contentWidth = sizes.reduce(0) { $0 + $1.width + 12 }
+            + CGFloat(sizes.count - 1) * cardSpacing
         let width = min(contentWidth + panelPadding * 2, maxWidth)
-        let height = headerHeight + cardThumbnailHeight + 34 + panelPadding * 2
+        let maxFrameHeight = sizes.map(\.height).max() ?? cardThumbnailHeight
+        let height = headerHeight + maxFrameHeight + 34 + panelPadding * 2
         return CGSize(width: width, height: height)
     }
 
@@ -121,6 +141,8 @@ struct WindowThumbnailCard: View {
     let thumbnail: CGImage?
     let isSelected: Bool
     let showsControls: Bool
+    /// 该窗口专属边框尺寸（按窗口宽高比规划）；nil 时用统一固定框（切换器网格）。
+    var frameSize: CGSize? = nil
     var onSelect: () -> Void
     var onHover: (() -> Void)?
     var onClose: (() -> Void)?
@@ -130,11 +152,18 @@ struct WindowThumbnailCard: View {
 
     @State private var isHovering = false
 
+    private var resolvedFrameSize: CGSize {
+        frameSize ?? CGSize(
+            width: WindowPreviewLayout.cardWidth,
+            height: WindowPreviewLayout.cardThumbnailHeight
+        )
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             ZStack(alignment: .topLeading) {
                 thumbnailView
-                    .frame(width: WindowPreviewLayout.cardWidth, height: WindowPreviewLayout.cardThumbnailHeight)
+                    .frame(width: resolvedFrameSize.width, height: resolvedFrameSize.height)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
@@ -168,7 +197,7 @@ struct WindowThumbnailCard: View {
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
             }
-            .frame(width: WindowPreviewLayout.cardWidth)
+            .frame(width: resolvedFrameSize.width)
         }
         .padding(6)
         .background(
@@ -191,6 +220,7 @@ struct WindowThumbnailCard: View {
                 Image(decorative: thumbnail, scale: 2)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
+                    .frame(width: resolvedFrameSize.width, height: resolvedFrameSize.height)
             }
         } else {
             ZStack {
@@ -273,13 +303,14 @@ struct DockWindowPreviewView: View {
             .frame(height: WindowPreviewLayout.headerHeight - 8)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: WindowPreviewLayout.cardSpacing) {
+                HStack(alignment: .center, spacing: WindowPreviewLayout.cardSpacing) {
                     ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
                         WindowThumbnailCard(
                             window: window,
                             thumbnail: window.cgWindowID.flatMap { model.thumbnails[$0] },
                             isSelected: index == model.selectedIndex,
                             showsControls: true,
+                            frameSize: WindowPreviewLayout.thumbnailFrameSize(windowFrame: window.frame),
                             onSelect: { onSelect(window) },
                             onClose: { onClose(window) },
                             onMinimize: { onMinimize(window) },

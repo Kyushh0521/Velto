@@ -515,7 +515,7 @@ final class DockPreviewController {
         let screen = ScreenCoordinateConverter.screen(containingCocoaPoint: anchorPoint)
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.previewPanelSize(
-            windowCount: windows.count,
+            windowFrames: windows.map(\.frame),
             maxWidth: visible.width - 16
         )
 

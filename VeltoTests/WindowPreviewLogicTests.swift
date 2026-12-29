@@ -12,12 +12,45 @@ final class WindowPreviewLogicTests: XCTestCase {
     // MARK: - 布局
 
     func testPreviewPanelWidthGrowsWithWindowCountAndCapsAtMaxWidth() {
-        let one = WindowPreviewLayout.previewPanelSize(windowCount: 1, maxWidth: 1400)
-        let three = WindowPreviewLayout.previewPanelSize(windowCount: 3, maxWidth: 1400)
-        let many = WindowPreviewLayout.previewPanelSize(windowCount: 20, maxWidth: 900)
+        let frame = CGRect(x: 0, y: 0, width: 1280, height: 800)
+        let one = WindowPreviewLayout.previewPanelSize(windowFrames: [frame], maxWidth: 1400)
+        let three = WindowPreviewLayout.previewPanelSize(
+            windowFrames: [frame, frame, frame], maxWidth: 1400
+        )
+        let many = WindowPreviewLayout.previewPanelSize(
+            windowFrames: Array(repeating: frame, count: 20), maxWidth: 900
+        )
         XCTAssertLessThan(one.width, three.width)
         XCTAssertEqual(many.width, 900)
         XCTAssertEqual(one.height, three.height)
+    }
+
+    func testThumbnailFrameMatchesWindowAspectAndPanelSizeIsDynamic() {
+        // 宽窗口：框宽拉满，高度按比例。
+        let wide = WindowPreviewLayout.thumbnailFrameSize(
+            windowFrame: CGRect(x: 0, y: 0, width: 1600, height: 900)
+        )
+        XCTAssertEqual(wide.width, WindowPreviewLayout.cardWidth, accuracy: 0.5)
+        XCTAssertEqual(wide.width / wide.height, 1600.0 / 900.0, accuracy: 0.01)
+        // 竖长窗口：框高封顶，宽度按比例缩窄，比例不变。
+        let tall = WindowPreviewLayout.thumbnailFrameSize(
+            windowFrame: CGRect(x: 0, y: 0, width: 500, height: 1000)
+        )
+        XCTAssertEqual(tall.height, WindowPreviewLayout.maxThumbnailHeight, accuracy: 0.5)
+        XCTAssertEqual(tall.width / tall.height, 0.5, accuracy: 0.01)
+        // 面板总高由最高框决定：混入竖长窗口后变高。
+        let wideOnly = WindowPreviewLayout.previewPanelSize(
+            windowFrames: [CGRect(x: 0, y: 0, width: 1600, height: 900)], maxWidth: 1400
+        )
+        let mixed = WindowPreviewLayout.previewPanelSize(
+            windowFrames: [
+                CGRect(x: 0, y: 0, width: 1600, height: 900),
+                CGRect(x: 0, y: 0, width: 500, height: 1000),
+            ],
+            maxWidth: 1400
+        )
+        XCTAssertGreaterThan(mixed.height, wideOnly.height)
+        XCTAssertGreaterThan(mixed.width, wideOnly.width)
     }
 
     func testSwitcherColumnsCappedAtSixAndFitWidth() {

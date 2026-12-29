@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.13 — 2026-12-30
+- Dock preview frames now match each window's own size: every window gets a frame scaled to its real aspect ratio, the panel's total width/height adapt to the sum of frame widths and the tallest frame, and each window image is centered in its frame (never cropped)
+- Dock 预览边框按每个窗口自身大小规划：各窗口按真实宽高比缩放成框，面板总宽为各框宽之和、总高由最高框决定，画面在各自框内居中显示（永不裁切）
+
 ## v1.4.12 — 2026-12-30
 - Fixed menu bar popover not dismissing (regression from v1.4.9): clicking an option closes it immediately again, moving the mouse away closes it after 300ms; the popover window is now located reliably on each presentation and the status icon highlight is cleared manually
 - 修复菜单栏面板不消失（v1.4.9 引入的回归）：点击选项立刻消失，鼠标移开 300ms 后消失；面板窗口每次呈现时可靠定位，状态栏图标高亮手动清除
