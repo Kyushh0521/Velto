@@ -379,7 +379,7 @@ private enum WindowAccessBridge {
     // --------------------------------------------------------------------
 
     /// 并发同时最小化一组窗口，返回成功最小化的窗口列表与“仅剩全屏窗口”诊断。
-    static func minimizeWindowsTogether(_ boxes: [WindowBox]) async -> (minimized: [AXUIElement], fullscreenOnly: Bool) {
+    static func minimizeWindowsTogether(_ boxes: [WindowBox]) async -> (minimized: [WindowBox], fullscreenOnly: Bool) {
         guard !boxes.isEmpty else { return ([], false) }
 
         let outcomes = await withTaskGroup(of: (WindowBox, MinimizeOutcome).self) { group in
@@ -394,7 +394,7 @@ private enum WindowAccessBridge {
             return collected
         }
 
-        let minimized = outcomes.filter { $0.1 == .minimized }.map(\.0.element)
+        let minimized = outcomes.filter { $0.1 == .minimized }.map(\.0)
         let fullscreenOnly = minimized.isEmpty && outcomes.contains { $0.1 == .fullscreen }
         return (minimized, fullscreenOnly)
     }
@@ -504,7 +504,7 @@ final class WindowController {
                     )
                     return AppOutcome(
                         snapshot: snapshot,
-                        windows: minimized.map(WindowAccessBridge.WindowBox.init)
+                        windows: minimized
                     )
                 }
             }
@@ -662,7 +662,7 @@ final class WindowController {
             Self.logger.info(
                 "已同时最小化 \(app.localizedName ?? "Unknown", privacy: .public) 的 \(minimized.count) 个窗口"
             )
-            return (.minimized(windowCount: minimized.count), minimized)
+            return (.minimized(windowCount: minimized.count), minimized.map(\.element))
         }
 
         if fullscreenOnly {

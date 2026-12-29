@@ -7,7 +7,7 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 import os
 
 // ============================================================================
@@ -451,7 +451,7 @@ final class WindowThumbnailService {
 
     /// 缩略图最大边长（像素）。预览面板显示宽度约 220pt，2x 下 440px 足够清晰，
     /// 相比全分辨率截图可大幅降低 GPU/内存开销。
-    static let maxThumbnailPixelWidth = 440
+    nonisolated static let maxThumbnailPixelWidth = 440
 
     private var cachedSCWindows: [CGWindowID: SCWindow] = [:]
     private var cacheTimestamp: Date = .distantPast
