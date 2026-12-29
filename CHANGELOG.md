@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.10 — 2026-12-30
+- Thumbnails use a fixed frame with the window image scaled to fit entirely inside (never cropped), replacing the dynamic-height approach
+- 缩略图改为固定外框，窗口画面自适应缩放完整显示，不再裁切
+
 ## v1.4.9 — 2026-12-30
 - Fixed menu bar icon keeping its highlighted background after opening Settings (popover now dismisses through the status item button so SwiftUI clears the highlight)
 - 修复打开偏好设置后菜单栏图标残留高亮背景（改为经状态栏按钮正常收起面板）

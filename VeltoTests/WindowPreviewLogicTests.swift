@@ -20,19 +20,6 @@ final class WindowPreviewLogicTests: XCTestCase {
         XCTAssertEqual(one.height, three.height)
     }
 
-    func testThumbnailHeightFollowsWindowAspectAndClamps() {
-        let wide = WindowPreviewLayout.thumbnailHeight(
-            forFrame: CGRect(x: 0, y: 0, width: 1600, height: 900)
-        )
-        XCTAssertEqual(wide, WindowPreviewLayout.cardWidth * 900 / 1600, accuracy: 0.01)
-        let tall = WindowPreviewLayout.thumbnailHeight(
-            forFrame: CGRect(x: 0, y: 0, width: 800, height: 1200)
-        )
-        XCTAssertEqual(tall, WindowPreviewLayout.cardWidth * 0.95, accuracy: 0.01)
-        let invalid = WindowPreviewLayout.thumbnailHeight(forFrame: .zero)
-        XCTAssertEqual(invalid, WindowPreviewLayout.cardThumbnailHeight, accuracy: 0.01)
-    }
-
     func testSwitcherColumnsCappedAtSixAndFitWidth() {
         XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 3, maxWidth: 2000), 3)
         XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 30, maxWidth: 2000), 6)

@@ -516,8 +516,7 @@ final class DockPreviewController {
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.previewPanelSize(
             windowCount: windows.count,
-            maxWidth: visible.width - 16,
-            thumbnailHeight: WindowPreviewLayout.maxThumbnailHeight(forFrames: windows.map(\.frame))
+            maxWidth: visible.width - 16
         )
 
         var origin = CGPoint(x: anchorPoint.x - size.width / 2, y: visible.minY + 8)
@@ -880,10 +879,7 @@ final class AltTabSwitcherController {
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.switcherPanelSize(
             windowCount: max(model.visibleWindows.count, 1),
-            maxSize: CGSize(width: visible.width - 32, height: visible.height - 32),
-            thumbnailHeight: WindowPreviewLayout.maxThumbnailHeight(
-                forFrames: model.visibleWindows.map(\.frame)
-            )
+            maxSize: CGSize(width: visible.width - 32, height: visible.height - 32)
         )
         let origin = CGPoint(
             x: visible.midX - size.width / 2,

@@ -21,44 +21,25 @@ enum WindowPreviewLayout {
     nonisolated(unsafe) static var cardWidth: CGFloat = 216
     static var cardThumbnailHeight: CGFloat { cardWidth * 128 / 216 }
 
-    /// 按窗口真实宽高比算缩略图高度（参考 DockDoor 的等比预览），钳制避免极端比例撑爆面板；
-    /// 超出钳制范围时图片以 fit 方式完整显示（留边不裁切）。
-    static func thumbnailHeight(forFrame frame: CGRect) -> CGFloat {
-        guard frame.width > 1, frame.height > 1 else { return cardThumbnailHeight }
-        let fitted = cardWidth * frame.height / frame.width
-        return min(max(fitted, cardWidth * 0.35), cardWidth * 0.95)
-    }
-
-    static func maxThumbnailHeight(forFrames frames: [CGRect]) -> CGFloat {
-        frames.map { thumbnailHeight(forFrame: $0) }.max() ?? cardThumbnailHeight
-    }
     static let cardSpacing: CGFloat = 10
     static let panelPadding: CGFloat = 12
     static let headerHeight: CGFloat = 26
 
     /// 预览条面板尺寸：横向排列卡片，超出屏幕可用宽度时封顶（内部横向滚动）。
-    static func previewPanelSize(
-        windowCount: Int,
-        maxWidth: CGFloat,
-        thumbnailHeight: CGFloat = cardThumbnailHeight
-    ) -> CGSize {
+    static func previewPanelSize(windowCount: Int, maxWidth: CGFloat) -> CGSize {
         let count = max(windowCount, 1)
         let contentWidth = CGFloat(count) * cardWidth + CGFloat(count - 1) * cardSpacing
         let width = min(contentWidth + panelPadding * 2, maxWidth)
-        let height = headerHeight + thumbnailHeight + 34 + panelPadding * 2
+        let height = headerHeight + cardThumbnailHeight + 34 + panelPadding * 2
         return CGSize(width: width, height: height)
     }
 
     /// 切换器面板尺寸：按列数网格排列，行数随窗口数增长并封顶。
-    static func switcherPanelSize(
-        windowCount: Int,
-        maxSize: CGSize,
-        thumbnailHeight: CGFloat = cardThumbnailHeight
-    ) -> CGSize {
+    static func switcherPanelSize(windowCount: Int, maxSize: CGSize) -> CGSize {
         let columns = switcherColumns(windowCount: windowCount, maxWidth: maxSize.width)
         let rows = max(1, Int(ceil(Double(max(windowCount, 1)) / Double(columns))))
         let width = CGFloat(columns) * cardWidth + CGFloat(columns - 1) * cardSpacing + panelPadding * 2
-        let rowHeight = thumbnailHeight + 34
+        let rowHeight = cardThumbnailHeight + 34
         let height = CGFloat(rows) * rowHeight + CGFloat(rows - 1) * cardSpacing
             + headerHeight + panelPadding * 2
         return CGSize(width: min(width, maxSize.width), height: min(height, maxSize.height))
@@ -153,10 +134,7 @@ struct WindowThumbnailCard: View {
         VStack(spacing: 6) {
             ZStack(alignment: .topLeading) {
                 thumbnailView
-                    .frame(
-                        width: WindowPreviewLayout.cardWidth,
-                        height: WindowPreviewLayout.thumbnailHeight(forFrame: window.frame)
-                    )
+                    .frame(width: WindowPreviewLayout.cardWidth, height: WindowPreviewLayout.cardThumbnailHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
