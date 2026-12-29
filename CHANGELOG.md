@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.5 — 2026-12-29
+- Preview thumbnails follow DockDoor's approach: ScreenCaptureKit first, CGWindowListCreateImage fallback so minimized/off-screen windows also show their last frame instead of an icon
+- 预览缩略图参考 DockDoor：SC 优先、CGWindowListCreateImage 兜底，最小化/离屏窗口也有画面
+
 ## v1.4.4 — 2026-12-29
 - Window enumeration filters aligned with mature open-source switchers (layer 0, alpha > 0.05, minimum 60x40 size, CGS space check)
 - 窗口枚举过滤与成熟开源切换器对齐

@@ -642,7 +642,7 @@ final class WindowThumbnailService {
     /// 捕获一组窗口的当前画面。最小化/无权限/捕获失败的窗口返回缓存或缺席，调用方显示占位图。
     func captureThumbnails(for windows: [WindowDescriptor]) async -> [CGWindowID: CGImage] {
         guard hasScreenCapturePermission else { return cachedThumbnails(for: windows) }
-        let capturable = windows.filter { !$0.isMinimized && $0.cgWindowID != nil }
+        let capturable = windows.filter { $0.cgWindowID != nil }
         guard !capturable.isEmpty else { return cachedThumbnails(for: windows) }
 
         await refreshSCWindowCacheIfNeeded()
@@ -656,14 +656,21 @@ final class WindowThumbnailService {
             index += batch.count
             let batchResults = await withTaskGroup(of: (CGWindowID, CGImageBox).self) { group in
                 for window in batch {
-                    guard let windowID = window.cgWindowID,
-                          let scWindow = cachedSCWindows[windowID] else {
-                        continue
-                    }
+                    guard let windowID = window.cgWindowID else { continue }
                     let frame = window.frame
-                    let box = SCWindowBox(window: scWindow)
+                    let box = cachedSCWindows[windowID].map { SCWindowBox(window: $0) }
+                    let minimized = window.isMinimized
                     group.addTask {
-                        (windowID, CGImageBox(image: await Self.capture(scWindow: box.window, frame: frame)))
+                        var image: CGImage?
+                        if let box, !minimized {
+                            image = await Self.capture(scWindow: box.window, frame: frame)
+                        }
+                        if image == nil {
+                            // DockDoor 同款兜底：CGWindowListCreateImage 对最小化/
+                            // 离屏窗口也能拿到最后一帧。
+                            image = Self.captureViaCGWindowList(windowID: windowID)
+                        }
+                        return (windowID, CGImageBox(image: image))
                     }
                 }
                 var collected: [(CGWindowID, CGImageBox)] = []
@@ -712,6 +719,27 @@ final class WindowThumbnailService {
         } catch {
             Self.logger.warning("SCShareableContent 获取失败: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    private nonisolated static func captureViaCGWindowList(windowID: CGWindowID) -> CGImage? {
+        guard let image = CGWindowListCreateImage(
+            .null, .optionIncludingWindow, windowID,
+            [.boundsIgnoreFraming, .bestResolution]
+        ) else { return nil }
+        // 降采样到缩略图宽度，避免全分辨率帧占内存。
+        let targetWidth = min(maxThumbnailPixelWidth, image.width)
+        guard targetWidth < image.width else { return image }
+        let scale = Double(targetWidth) / Double(image.width)
+        let targetHeight = max(1, Int(Double(image.height) * scale))
+        guard let context = CGContext(
+            data: nil, width: targetWidth, height: targetHeight,
+            bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return image }
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: targetWidth, height: targetHeight))
+        return context.makeImage() ?? image
     }
 
     private nonisolated static func capture(scWindow: SCWindow, frame: CGRect) async -> CGImage? {
