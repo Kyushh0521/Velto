@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 — 2026-12-29
+- Panel fade & scale animation (toggleable), preview keyboard navigation (arrow keys + Return, Esc to close), excluded-apps list now also applies to Dock previews
+- Switcher groups windows by app; first-launch onboarding guide; in-app language selection (English default, Simplified Chinese available)
+- Thumbnail cache: repeat hovers show the last frame instantly; diagnostics log export in Settings
+- 面板淡入缩放动画（可开关）、预览键盘导航、排除名单同步预览、切换器按应用分组、首次启动引导、应用内语言选择（默认英文）、缩略图缓存秒显、诊断日志导出
+
 ## v1.1.0 — 2026-12-29
 - Customization settings for previews and the switcher: hover delay (0–1000 ms), thumbnail size (S/M/L), max thumbnails shown, preview refresh rate (static/1/2 fps), and switcher modifier key (⌥/⌃/⌘ + Tab)
 - 新增自定义设置：悬停延迟、缩略图大小、最多显示数量、预览刷新率、切换器修饰键

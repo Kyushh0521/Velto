@@ -6,6 +6,9 @@
 import AppKit
 import Foundation
 import Observation
+import OSLog
+import SwiftUI
+import UniformTypeIdentifiers
 
 // ============================================================================
 // 全局应用状态协调器
@@ -62,6 +65,9 @@ final class AppState {
             altTabSwitcherController.updateExcludedBundleIdentifiers(
                 Set(excludedApps.map(\.bundleIdentifier))
             )
+            dockPreviewController.updateExcludedBundleIdentifiers(
+                Set(excludedApps.map(\.bundleIdentifier))
+            )
         }
     }
 
@@ -107,6 +113,11 @@ final class AppState {
             preferences.previewCustomization = previewCustomization
             applyPreviewCustomization()
         }
+    }
+
+    /// 界面语言（默认英文，可切换中文；切换后设置界面即时刷新）。
+    var language: AppLanguage {
+        didSet { preferences.language = language }
     }
 
     /// 是否已获得屏幕录制权限（实时预览画面与窗口标题需要）。
@@ -160,6 +171,7 @@ final class AppState {
         self.dockPreviewEnabled = preferences.dockPreviewEnabled
         self.altTabSwitcherEnabled = preferences.altTabSwitcherEnabled
         self.previewCustomization = preferences.previewCustomization
+        self.language = preferences.language
         self.menuBarIconStyle = preferences.menuBarIconStyle
         let initialTrioOptions = preferences.statusTrioIconOptions
         self.statusTrioIconOptions = initialTrioOptions
@@ -208,6 +220,9 @@ final class AppState {
         self.altTabSwitcherController.updateExcludedBundleIdentifiers(
             Set(excludedApps.map(\.bundleIdentifier))
         )
+        self.dockPreviewController.updateExcludedBundleIdentifiers(
+            Set(excludedApps.map(\.bundleIdentifier))
+        )
 
         self.statusTrioMonitor.onSnapshotChange = { [weak self] snapshot in
             guard let self else { return }
@@ -223,6 +238,9 @@ final class AppState {
                 startPermissionPolling()
             }
             scheduleSilentStartupUpdateCheck()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.showOnboardingIfNeeded()
+            }
         }
     }
 
@@ -254,6 +272,64 @@ final class AppState {
     func openScreenCaptureSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    private var onboardingWindow: NSWindow?
+
+    /// 首次启动引导：未完成过则弹出独立窗口，完成后不再打扰。
+    func showOnboardingIfNeeded() {
+        guard !preferences.hasLaunchedBefore, onboardingWindow == nil else { return }
+        let view = OnboardingView(appState: self) { [weak self] in
+            self?.preferences.hasLaunchedBefore = true
+            self?.onboardingWindow?.close()
+            self?.onboardingWindow = nil
+        }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 460),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Velto"
+        window.contentView = NSHostingView(rootView: view)
+        window.center()
+        window.isReleasedWhenClosed = false
+        onboardingWindow = window
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// 导出诊断日志（应用版本、系统信息、最近一小时 Velto 日志）为文本文件。
+    func exportDiagnostics() {
+        var lines: [String] = []
+        lines.append("Velto diagnostics")
+        lines.append("Version: \(currentVersionString)")
+        lines.append("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        lines.append("Accessibility: \(hasAccessibilityPermission)")
+        lines.append("Screen Recording: \(hasScreenCapturePermission)")
+        lines.append("Engine: \(engineStatus.label)")
+        lines.append("")
+        do {
+            let store = try OSLogStore(scope: .currentProcessIdentifier)
+            let position = store.position(date: Date().addingTimeInterval(-3600))
+            let entries = try store.getEntries(
+                at: position,
+                matching: NSPredicate(format: "subsystem == %@", "com.winstonlab.velto")
+            )
+            for entry in entries {
+                if let log = entry as? OSLogEntryLog {
+                    lines.append("[\(log.date)] [\(log.category)] \(log.composedMessage)")
+                }
+            }
+        } catch {
+            lines.append("Log read failed: \(error.localizedDescription)")
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Velto-diagnostics.txt"
+        panel.allowedContentTypes = [.plainText]
+        if panel.runModal() == .OK, let url = panel.url {
+            try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
         }
     }
 

@@ -98,6 +98,8 @@ enum SwitcherSelection {
 final class WindowPreviewModel {
     var appName: String = ""
     var windows: [WindowDescriptor] = []
+    /// 键盘导航选中下标，-1 表示未选中。
+    var selectedIndex: Int = -1
     var thumbnails: [CGWindowID: CGImage] = [:]
     var hasScreenCapturePermission: Bool = true
 }
@@ -155,16 +157,16 @@ struct WindowThumbnailCard: View {
 
                 if showsControls, isHovering {
                     HStack(spacing: 5) {
-                        controlButton(symbol: "xmark", help: "关闭窗口", action: onClose)
-                        controlButton(symbol: "minus", help: "最小化窗口", action: onMinimize)
-                        controlButton(symbol: "arrow.up.left.and.arrow.down.right", help: "全屏切换", action: onFullScreen)
-                        controlButton(symbol: "power", help: "退出应用", action: onQuit)
+                        controlButton(symbol: "xmark", help: L10n.t("Close window", "关闭窗口"), action: onClose)
+                        controlButton(symbol: "minus", help: L10n.t("Minimize window", "最小化窗口"), action: onMinimize)
+                        controlButton(symbol: "arrow.up.left.and.arrow.down.right", help: L10n.t("Toggle full screen", "全屏切换"), action: onFullScreen)
+                        controlButton(symbol: "power", help: L10n.t("Quit app", "退出应用"), action: onQuit)
                     }
                     .padding(6)
                 }
 
                 if window.isMinimized {
-                    Text("已最小化")
+                    Text(L10n.t("Minimized", "已最小化"))
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -264,12 +266,12 @@ struct DockWindowPreviewView: View {
             HStack(spacing: 6) {
                 Text(model.appName)
                     .font(.subheadline.weight(.semibold))
-                Text("\(model.windows.count) 个窗口")
+                Text(L10n.t("\(model.windows.count) windows", "\(model.windows.count) 个窗口"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
                 if !model.hasScreenCapturePermission {
-                    Text("开启屏幕录制可显示实时画面")
+                    Text(L10n.t("Enable Screen Recording for live previews", "开启屏幕录制可显示实时画面"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -278,11 +280,11 @@ struct DockWindowPreviewView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: WindowPreviewLayout.cardSpacing) {
-                    ForEach(model.windows) { window in
+                    ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
                         WindowThumbnailCard(
                             window: window,
                             thumbnail: window.cgWindowID.flatMap { model.thumbnails[$0] },
-                            isSelected: false,
+                            isSelected: index == model.selectedIndex,
                             showsControls: true,
                             onSelect: { onSelect(window) },
                             onClose: { onClose(window) },
@@ -312,49 +314,90 @@ struct WindowSwitcherView: View {
     var onSelect: (WindowDescriptor) -> Void
     var onHoverIndex: (Int) -> Void
 
+    private struct WindowGroup {
+        let appName: String
+        let icon: NSImage?
+        let items: [(index: Int, window: WindowDescriptor)]
+    }
+
+    /// 可见窗口按应用分组（顺序与模型一致，选中下标保持全局）。
+    private var groupedWindows: [WindowGroup] {
+        var order: [String] = []
+        var buckets: [String: [(index: Int, window: WindowDescriptor)]] = [:]
+        for (index, window) in model.visibleWindows.enumerated() {
+            if buckets[window.appName] == nil {
+                order.append(window.appName)
+            }
+            buckets[window.appName, default: []].append((index, window))
+        }
+        return order.map { appName in
+            let items = buckets[appName] ?? []
+            let icon = items.first.flatMap {
+                NSRunningApplication(processIdentifier: $0.window.processIdentifier)?.icon
+            }
+            return WindowGroup(appName: appName, icon: icon, items: items)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "rectangle.stack")
                     .foregroundStyle(.secondary)
                 if model.query.isEmpty {
-                    Text("⌥Tab 切换窗口 · 输入文字搜索 · 松开 ⌥ 确认")
+                    Text(L10n.t("Switch windows · type to search · release to confirm", "切换窗口 · 输入文字搜索 · 松开确认"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("搜索：\(model.query)")
+                    Text(L10n.t("Search: \(model.query)", "搜索：\(model.query)"))
                         .font(.caption.weight(.medium))
                 }
                 Spacer()
-                Text("\(model.visibleWindows.count) 个窗口")
+                Text(L10n.t("\(model.visibleWindows.count) windows", "\(model.visibleWindows.count) 个窗口"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .frame(height: WindowPreviewLayout.headerHeight - 8)
 
             if model.visibleWindows.isEmpty {
-                Text("没有匹配的窗口")
+                Text(L10n.t("No matching windows", "没有匹配的窗口"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(
-                        columns: [GridItem(
-                            .adaptive(minimum: WindowPreviewLayout.cardWidth + 12),
-                            spacing: WindowPreviewLayout.cardSpacing
-                        )],
-                        spacing: WindowPreviewLayout.cardSpacing
-                    ) {
-                        ForEach(Array(model.visibleWindows.enumerated()), id: \.element.id) { index, window in
-                            WindowThumbnailCard(
-                                window: window,
-                                thumbnail: window.cgWindowID.flatMap { model.thumbnails[$0] },
-                                isSelected: index == model.selectedIndex,
-                                showsControls: false,
-                                onSelect: { onSelect(window) },
-                                onHover: { onHoverIndex(index) }
-                            )
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(groupedWindows, id: \.appName) { group in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 5) {
+                                    if let icon = group.icon {
+                                        Image(nsImage: icon)
+                                            .resizable()
+                                            .frame(width: 15, height: 15)
+                                    }
+                                    Text(group.appName)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                                LazyVGrid(
+                                    columns: [GridItem(
+                                        .adaptive(minimum: WindowPreviewLayout.cardWidth + 12),
+                                        spacing: WindowPreviewLayout.cardSpacing
+                                    )],
+                                    spacing: WindowPreviewLayout.cardSpacing
+                                ) {
+                                    ForEach(group.items, id: \.window.id) { item in
+                                        WindowThumbnailCard(
+                                            window: item.window,
+                                            thumbnail: item.window.cgWindowID.flatMap { model.thumbnails[$0] },
+                                            isSelected: item.index == model.selectedIndex,
+                                            showsControls: false,
+                                            onSelect: { onSelect(item.window) },
+                                            onHover: { onHoverIndex(item.index) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

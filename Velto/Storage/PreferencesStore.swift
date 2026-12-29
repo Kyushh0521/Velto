@@ -40,6 +40,7 @@ final class PreferencesStore {
         static let maxThumbnails = "velto.maxThumbnails"
         static let previewRefreshRate = "velto.previewRefreshRate"
         static let switcherModifier = "velto.switcherModifier"
+        static let panelAnimationEnabled = "velto.panelAnimationEnabled"
     }
 
     private let defaults: UserDefaults
@@ -199,6 +200,9 @@ final class PreferencesStore {
                let modifier = SwitcherModifier(rawValue: raw) {
                 value.switcherModifier = modifier
             }
+            if defaults.object(forKey: Key.panelAnimationEnabled) != nil {
+                value.panelAnimationEnabled = defaults.bool(forKey: Key.panelAnimationEnabled)
+            }
             return value
         }
         set {
@@ -207,7 +211,14 @@ final class PreferencesStore {
             defaults.set(newValue.maxThumbnails, forKey: Key.maxThumbnails)
             defaults.set(newValue.refreshRate.rawValue, forKey: Key.previewRefreshRate)
             defaults.set(newValue.switcherModifier.rawValue, forKey: Key.switcherModifier)
+            defaults.set(newValue.panelAnimationEnabled, forKey: Key.panelAnimationEnabled)
         }
+    }
+
+    /// 界面语言（默认英文）。
+    var language: AppLanguage {
+        get { AppLanguage.current }
+        set { defaults.set(newValue.rawValue, forKey: AppLanguage.defaultsKey) }
     }
 
     /// 组装传递给核心判定引擎的策略配置快照。

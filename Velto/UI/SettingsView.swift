@@ -24,25 +24,25 @@ struct SettingsView: View {
             generalTab
                 .tag(SettingsTab.general)
                 .tabItem {
-                    Label("通用", systemImage: "slider.horizontal.3")
+                    Label(L10n.t("General", "通用"), systemImage: "slider.horizontal.3")
                 }
 
             exclusionsTab
                 .tag(SettingsTab.exclusions)
                 .tabItem {
-                    Label("排除应用", systemImage: "nosign")
+                    Label(L10n.t("Excluded Apps", "排除应用"), systemImage: "nosign")
                 }
 
             permissionsTab
                 .tag(SettingsTab.permissions)
                 .tabItem {
-                    Label("权限与状态", systemImage: "lock.shield")
+                    Label(L10n.t("Permissions", "权限与状态"), systemImage: "lock.shield")
                 }
 
             aboutTab
                 .tag(SettingsTab.about)
                 .tabItem {
-                    Label("关于", systemImage: "info.circle")
+                    Label(L10n.t("About", "关于"), systemImage: "info.circle")
                 }
         }
         .padding(18)
@@ -65,9 +65,9 @@ struct SettingsView: View {
             Section {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("启用 Dock 再次点击收起")
+                        Text(L10n.t("Click Dock icon again to minimize", "启用 Dock 再次点击收起"))
                             .font(.body)
-                        Text("当应用处于前台且有可见窗口时，再次点击其 Dock 图标即可收起")
+                        Text(L10n.t("When an app is frontmost, clicking its Dock icon again minimizes or hides it", "当应用处于前台且有可见窗口时，再次点击其 Dock 图标即可收起"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -77,7 +77,7 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                 }
 
-                Picker("触发方式", selection: $appState.behavior) {
+                Picker(L10n.t("Behavior", "触发方式"), selection: $appState.behavior) {
                     ForEach(MinimizeBehavior.allCases) { mode in
                         Text(mode.title)
                             .tag(mode)
@@ -92,35 +92,35 @@ struct SettingsView: View {
                 if appState.behavior == .minimizeWindows {
                     Toggle(isOn: $appState.fallbackToHideWhenUnminimizable) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("不支持最小化时自动回退为隐藏")
-                            Text("兼容无标准最小化按钮的应用或自定义面板窗口")
+                            Text(L10n.t("Fall back to hiding when minimize is unsupported", "不支持最小化时自动回退为隐藏"))
+                            Text(L10n.t("For apps without a standard minimize button", "兼容无标准最小化按钮的应用或自定义面板窗口"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
-                Text("窗口行为")
+                Text(L10n.t("Window Behavior", "窗口行为"))
             }
 
             Section {
                 Toggle(isOn: $appState.middleClickNewWindowEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("鼠标中键点击 Dock 图标新开窗口")
-                        Text("中键点击访达、Safari、Chrome、Edge 等应用图标时自动新建窗口；未运行的应用将直接启动")
+                        Text(L10n.t("Middle-click Dock icon for new window", "鼠标中键点击 Dock 图标新开窗口"))
+                        Text(L10n.t("Middle-click Finder, Safari, Chrome, Edge etc. to open a new window", "中键点击访达、Safari、Chrome、Edge 等应用图标时自动新建窗口；未运行的应用将直接启动"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
-                Text("中键快捷操作")
+                Text(L10n.t("Middle Click", "中键快捷操作"))
             }
 
             Section {
                 Toggle(isOn: $appState.dockPreviewEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("悬停 Dock 图标显示实时窗口预览")
-                        Text("悬停运行中应用的图标，预览其全部窗口（含最小化与其它桌面），点击任意缩略图直接切换到该窗口；悬停缩略图可关闭、最小化、全屏或退出")
+                        Text(L10n.t("Live window previews on Dock hover", "悬停 Dock 图标显示实时窗口预览"))
+                        Text(L10n.t("Hover a running app to preview all its windows (including minimized and other desktops). Click a thumbnail to jump to that window; hover for close/minimize/full-screen/quit. Arrow keys + Return also work.", "悬停运行中应用的图标，预览其全部窗口（含最小化与其它桌面），点击任意缩略图直接切换到该窗口；悬停缩略图可关闭、最小化、全屏或退出；也可用方向键+回车选择"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -138,7 +138,7 @@ struct SettingsView: View {
                 if appState.dockPreviewEnabled || appState.altTabSwitcherEnabled {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("悬停延迟")
+                            Text(L10n.t("Hover delay", "悬停延迟"))
                             Slider(
                                 value: Binding(
                                     get: { Double(appState.previewCustomization.hoverDelayMs) },
@@ -153,7 +153,7 @@ struct SettingsView: View {
                                 .frame(width: 64, alignment: .trailing)
                         }
 
-                        Picker("缩略图大小", selection: $appState.previewCustomization.thumbnailSize) {
+                        Picker(L10n.t("Thumbnail size", "缩略图大小"), selection: $appState.previewCustomization.thumbnailSize) {
                             ForEach(ThumbnailSize.allCases) { size in
                                 Text(size.label).tag(size)
                             }
@@ -164,29 +164,33 @@ struct SettingsView: View {
                             in: 0...24
                         ) {
                             HStack {
-                                Text("最多显示缩略图")
+                                Text(L10n.t("Max thumbnails", "最多显示缩略图"))
                                 Spacer()
                                 Text(appState.previewCustomization.maxThumbnails == 0
-                                    ? "不限制"
-                                    : "\(appState.previewCustomization.maxThumbnails) 个")
+                                    ? L10n.t("Unlimited", "不限制")
+                                    : L10n.t("\(appState.previewCustomization.maxThumbnails)", "\(appState.previewCustomization.maxThumbnails) 个"))
                                     .foregroundStyle(.secondary)
                             }
                         }
 
-                        Picker("预览刷新率", selection: $appState.previewCustomization.refreshRate) {
+                        Picker(L10n.t("Preview refresh rate", "预览刷新率"), selection: $appState.previewCustomization.refreshRate) {
                             ForEach(PreviewRefreshRate.allCases) { rate in
                                 Text(rate.label).tag(rate)
                             }
                         }
 
-                        Picker("切换器快捷键", selection: $appState.previewCustomization.switcherModifier) {
+                        Picker(L10n.t("Switcher shortcut", "切换器快捷键"), selection: $appState.previewCustomization.switcherModifier) {
                             ForEach(SwitcherModifier.allCases) { modifier in
                                 Text("\(modifier.label) + Tab").tag(modifier)
                             }
                         }
 
+                        Toggle(isOn: $appState.previewCustomization.panelAnimationEnabled) {
+                            Text(L10n.t("Panel fade & scale animation", "面板淡入缩放动画"))
+                        }
+
                         if appState.previewCustomization.switcherModifier == .command {
-                            Text("注意：⌘Tab 与系统应用切换冲突，Velto 会拦截它；系统切换器将不可用。")
+                            Text(L10n.t("Note: ⌘Tab conflicts with the system app switcher; Velto will intercept it.", "注意：⌘Tab 与系统应用切换冲突，Velto 会拦截它；系统切换器将不可用。"))
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                         }
@@ -195,10 +199,10 @@ struct SettingsView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("屏幕录制权限")
+                        Text(L10n.t("Screen Recording", "屏幕录制权限"))
                         Text(appState.hasScreenCapturePermission
-                            ? "已授权，预览显示实时画面"
-                            : "未授权时预览只显示应用图标与标题，仍可点击切换窗口")
+                            ? L10n.t("Granted — live previews on", "已授权，预览显示实时画面")
+                            : L10n.t("Without it, previews show icons and titles only", "未授权时预览只显示应用图标与标题，仍可点击切换窗口"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -207,16 +211,16 @@ struct SettingsView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                     } else {
-                        Button("请求授权") {
+                        Button(L10n.t("Request", "请求授权")) {
                             appState.requestScreenCapturePermission()
                         }
-                        Button("打开系统设置") {
+                        Button(L10n.t("Open Settings", "打开系统设置")) {
                             appState.openScreenCaptureSettings()
                         }
                     }
                 }
             } header: {
-                Text("窗口预览与切换")
+                Text(L10n.t("Window Previews & Switcher", "窗口预览与切换"))
             }
 
             MenuBarIconPickerSection(appState: appState)
@@ -224,15 +228,15 @@ struct SettingsView: View {
             Section {
                 Toggle(isOn: $appState.minimizeAllHotkeyEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("启用“全部最小化”快捷键")
-                        Text("按下快捷键将最小化所有应用的可见窗口，跳过全屏窗口与排除名单中的应用")
+                        Text(L10n.t("Enable Minimize All shortcut", "启用“全部最小化”快捷键"))
+                        Text(L10n.t("Minimizes all visible windows, skipping full-screen and excluded apps", "按下快捷键将最小化所有应用的可见窗口，跳过全屏窗口与排除名单中的应用"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if appState.minimizeAllHotkeyEnabled {
-                    Picker("快捷键", selection: $appState.minimizeAllHotkeyPreset) {
+                    Picker(L10n.t("Shortcut", "快捷键"), selection: $appState.minimizeAllHotkeyPreset) {
                         ForEach(GlobalHotkeyPreset.allCases) { preset in
                             Text(preset.displaySymbol).tag(preset)
                         }
@@ -243,7 +247,17 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             } header: {
-                Text("全部最小化")
+                Text(L10n.t("Minimize All", "全部最小化"))
+            }
+
+            Section {
+                Picker(L10n.t("Language", "语言"), selection: $appState.language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.label).tag(language)
+                    }
+                }
+            } header: {
+                Text(L10n.t("Language", "语言"))
             }
 
             Section {
@@ -252,14 +266,17 @@ struct SettingsView: View {
                     set: { appState.setLaunchAtLogin($0) }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("登录 macOS 时自动启动")
+                        Text(L10n.t("Launch at login", "登录 macOS 时自动启动"))
                         Text(appState.launchAtLoginHint)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
+                Button(L10n.t("Export Diagnostics Log…", "导出诊断日志…")) {
+                    appState.exportDiagnostics()
+                }
             } header: {
-                Text("系统集成")
+                Text(L10n.t("System", "系统集成"))
             }
         }
         .formStyle(.grouped)

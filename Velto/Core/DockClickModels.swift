@@ -206,9 +206,9 @@ enum ThumbnailSize: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .small: "小"
-        case .medium: "中"
-        case .large: "大"
+        case .small: L10n.t("Small", "小")
+        case .medium: L10n.t("Medium", "中")
+        case .large: L10n.t("Large", "大")
         }
     }
     var cardWidth: CGFloat {
@@ -226,7 +226,7 @@ enum PreviewRefreshRate: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .off: "不刷新（静态）"
+        case .off: L10n.t("Static (no refresh)", "不刷新（静态）")
         case .oneFPS: "1 fps"
         case .twoFPS: "2 fps"
         }
@@ -269,6 +269,8 @@ struct PreviewCustomization: Sendable, Equatable {
     var maxThumbnails: Int = 0
     var refreshRate: PreviewRefreshRate = .twoFPS
     var switcherModifier: SwitcherModifier = .option
+    /// 预览/切换面板淡入+轻微缩放动画。
+    var panelAnimationEnabled: Bool = true
 
     func limited<T>(_ items: [T]) -> [T] {
         maxThumbnails > 0 ? Array(items.prefix(maxThumbnails)) : items

@@ -455,7 +455,25 @@ final class WindowThumbnailService {
 
     private var cachedSCWindows: [CGWindowID: SCWindow] = [:]
     private var cacheTimestamp: Date = .distantPast
-    private var imageCache: [CGWindowID: CGImage] = [:]
+    /// 缩略图帧缓存（带时间戳）：重复悬停同一应用时先秒显缓存帧，再异步刷新。
+    private var imageCache: [CGWindowID: (image: CGImage, capturedAt: Date)] = [:]
+    private static let imageCacheTTL: TimeInterval = 15
+    private static let imageCacheLimit = 80
+
+    /// 立即返回未过期缓存帧（不触发捕获），用于面板首帧秒显。
+    func cachedThumbnails(for windows: [WindowDescriptor]) -> [CGWindowID: CGImage] {
+        let now = Date()
+        var result: [CGWindowID: CGImage] = [:]
+        for window in windows {
+            guard let windowID = window.cgWindowID,
+                  let entry = imageCache[windowID],
+                  now.timeIntervalSince(entry.capturedAt) <= Self.imageCacheTTL else {
+                continue
+            }
+            result[windowID] = entry.image
+        }
+        return result
+    }
 
     /// 是否已获得屏幕录制权限（实时预览与窗口标题需要；无权限时降级为图标+标题占位）。
     var hasScreenCapturePermission: Bool {
@@ -469,9 +487,9 @@ final class WindowThumbnailService {
 
     /// 捕获一组窗口的当前画面。最小化/无权限/捕获失败的窗口返回缓存或缺席，调用方显示占位图。
     func captureThumbnails(for windows: [WindowDescriptor]) async -> [CGWindowID: CGImage] {
-        guard hasScreenCapturePermission else { return imageCache }
+        guard hasScreenCapturePermission else { return cachedThumbnails(for: windows) }
         let capturable = windows.filter { !$0.isMinimized && $0.cgWindowID != nil }
-        guard !capturable.isEmpty else { return imageCache }
+        guard !capturable.isEmpty else { return cachedThumbnails(for: windows) }
 
         await refreshSCWindowCacheIfNeeded()
 
@@ -503,16 +521,16 @@ final class WindowThumbnailService {
             for (windowID, box) in batchResults {
                 if let image = box.image {
                     results[windowID] = image
-                    imageCache[windowID] = image
+                    imageCache[windowID] = (image, Date())
                 }
             }
             if Task.isCancelled { break }
         }
         // 合并缓存：本轮未捕获到的窗口沿用上一帧，画面不闪烁。
-        for (windowID, image) in imageCache where results[windowID] == nil {
+        for (windowID, image) in cachedThumbnails(for: windows) where results[windowID] == nil {
             results[windowID] = image
         }
-        pruneImageCache(keeping: Set(windows.compactMap(\.cgWindowID)))
+        pruneImageCache()
         return results
     }
 
@@ -522,9 +540,14 @@ final class WindowThumbnailService {
         cacheTimestamp = .distantPast
     }
 
-    private func pruneImageCache(keeping windowIDs: Set<CGWindowID>) {
-        // 仅保留当前展示集合的帧，防止长时间运行内存无限增长。
-        imageCache = imageCache.filter { windowIDs.contains($0.key) }
+    private func pruneImageCache() {
+        // 按 TTL 与数量上限清理：保留最近捕获的帧，跨应用重复悬停也能秒显。
+        let now = Date()
+        imageCache = imageCache.filter { now.timeIntervalSince($0.value.capturedAt) <= Self.imageCacheTTL }
+        if imageCache.count > Self.imageCacheLimit {
+            let sorted = imageCache.sorted { $0.value.capturedAt > $1.value.capturedAt }
+            imageCache = Dictionary(uniqueKeysWithValues: Array(sorted.prefix(Self.imageCacheLimit)))
+        }
     }
 
     private func refreshSCWindowCacheIfNeeded() async {

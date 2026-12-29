@@ -105,7 +105,7 @@ struct MenuBarPopoverView: View {
                 Image(systemName: "hand.raised.fill")
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(.orange)
-                Text("需要辅助功能权限")
+                Text(L10n.t("Accessibility permission needed", "需要辅助功能权限"))
                     .font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Button {
@@ -119,14 +119,14 @@ struct MenuBarPopoverView: View {
                 .help("刷新权限状态")
             }
 
-            Text("授权后立即生效，无需重启应用。")
+            Text(L10n.t("Takes effect immediately, no restart needed.", "授权后立即生效，无需重启应用。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
             Button {
                 appState.requestAccessibilityPermission()
             } label: {
-                Text("前往系统设置授权")
+                Text(L10n.t("Open System Settings", "前往系统设置授权"))
                     .font(.system(size: 11.5, weight: .medium))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4.5)
@@ -235,7 +235,7 @@ struct MenuBarPopoverView: View {
 
     private var behaviorSelectorSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("再次点击 Dock 图标时")
+            Text(L10n.t("When clicking a Dock icon again", "再次点击 Dock 图标时"))
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 2)

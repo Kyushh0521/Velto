@@ -65,6 +65,50 @@ enum ScreenCoordinateConverter {
 }
 
 // ============================================================================
+// 面板动画：淡入 + 轻微缩放（frame 内缩展开），可由设置关闭
+// ============================================================================
+
+@MainActor
+enum PanelAnimator {
+    static func show(_ panel: WindowPreviewPanel, animated: Bool, makeKey: Bool = false) {
+        let finalFrame = panel.frame
+        guard animated else {
+            panel.alphaValue = 1
+            if makeKey { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
+            return
+        }
+        let insetX = finalFrame.width * 0.02
+        let insetY = finalFrame.height * 0.02
+        panel.setFrame(finalFrame.insetBy(dx: insetX, dy: insetY), display: false)
+        panel.alphaValue = 0
+        if makeKey { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+            panel.animator().setFrame(finalFrame, display: true)
+        }
+    }
+
+    static func hide(_ panel: WindowPreviewPanel?, animated: Bool) {
+        guard let panel, panel.isVisible else { return }
+        guard animated else {
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+            return
+        }
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.12
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        }, completionHandler: {
+            panel.orderOut(nil)
+            panel.alphaValue = 1
+        })
+    }
+}
+
+// ============================================================================
 // Dock 悬停实时预览
 // ============================================================================
 
@@ -94,9 +138,18 @@ final class DockPreviewController {
         }
     }
 
+    /// 排除名单（与点击最小化、切换器共用同一份）。
+    private var excludedBundleIdentifiers: Set<String> = []
+    private var keyEventTap: CFMachPort?
+    private var keyRunLoopSource: CFRunLoopSource?
+
     init(catalog: WindowCatalog, thumbnailService: WindowThumbnailService) {
         self.catalog = catalog
         self.thumbnailService = thumbnailService
+    }
+
+    func updateExcludedBundleIdentifiers(_ identifiers: Set<String>) {
+        excludedBundleIdentifiers = Set(identifiers.map { $0.lowercased() })
     }
 
     // ------------------------------------------------------------------------
@@ -150,7 +203,8 @@ final class DockPreviewController {
         liveRefreshTask = nil
         pendingDockItemKey = nil
         currentAppPID = nil
-        panel?.orderOut(nil)
+        stopKeyboardNavigation()
+        PanelAnimator.hide(panel, animated: customization.panelAnimationEnabled)
     }
 
     // ------------------------------------------------------------------------
@@ -159,6 +213,11 @@ final class DockPreviewController {
 
     private func showPreview(for item: DockItemInfo) {
         guard let app = resolveRunningApp(for: item) else {
+            hide()
+            return
+        }
+        if let bundleID = app.bundleIdentifier?.lowercased(),
+           excludedBundleIdentifiers.contains(bundleID) {
             hide()
             return
         }
@@ -172,12 +231,15 @@ final class DockPreviewController {
         currentDockItemFrame = item.frame
         model.appName = app.localizedName ?? item.title ?? ""
         model.windows = windows
+        model.selectedIndex = -1
+        model.thumbnails = thumbnailService.cachedThumbnails(for: windows)
         model.hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
 
         let panel = panel ?? makePanel()
         self.panel = panel
         positionPanel(panel, itemFrame: item.frame, windowCount: windows.count)
-        panel.orderFrontRegardless()
+        PanelAnimator.show(panel, animated: customization.panelAnimationEnabled)
+        startKeyboardNavigation()
 
         startLiveRefresh()
         Self.logger.info("显示 Dock 预览: \(self.model.appName, privacy: .public) \(windows.count) 个窗口")
@@ -263,6 +325,86 @@ final class DockPreviewController {
             try? await Task.sleep(for: Self.hideGraceDelay)
             guard !Task.isCancelled else { return }
             self?.hide()
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 键盘导航：面板可见期间 ←→ 选择、回车确认、Esc 关闭
+    // ------------------------------------------------------------------------
+
+    private func startKeyboardNavigation() {
+        guard keyEventTap == nil else { return }
+        let mask = CGEventMask(1) << CGEventType.keyDown.rawValue
+        let userInfo = Unmanaged.passUnretained(self).toOpaque()
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: Self.keyEventTapCallback,
+            userInfo: userInfo
+        ) else { return }
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        keyEventTap = tap
+        keyRunLoopSource = source
+    }
+
+    private func stopKeyboardNavigation() {
+        if let tap = keyEventTap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+        }
+        if let source = keyRunLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+        keyEventTap = nil
+        keyRunLoopSource = nil
+    }
+
+    private static let keyEventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
+        guard let userInfo else { return Unmanaged.passUnretained(event) }
+        let controller = Unmanaged<DockPreviewController>.fromOpaque(userInfo).takeUnretainedValue()
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        let shouldConsume = MainActor.assumeIsolated {
+            controller.handlePreviewKey(type: type, keyCode: keyCode)
+        }
+        return shouldConsume ? nil : Unmanaged.passUnretained(event)
+    }
+
+    private func handlePreviewKey(type: CGEventType, keyCode: Int64) -> Bool {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let tap = keyEventTap {
+                CGEvent.tapEnable(tap: tap, enable: true)
+            }
+            return false
+        }
+        guard type == .keyDown, panel?.isVisible == true, !model.windows.isEmpty else {
+            return false
+        }
+        switch keyCode {
+        case Int64(kVK_LeftArrow):
+            model.selectedIndex = model.selectedIndex <= 0
+                ? model.windows.count - 1
+                : model.selectedIndex - 1
+            return true
+        case Int64(kVK_RightArrow), Int64(kVK_Tab):
+            model.selectedIndex = model.selectedIndex >= model.windows.count - 1
+                ? 0
+                : model.selectedIndex + 1
+            return true
+        case Int64(kVK_Return), Int64(kVK_ANSI_KeypadEnter):
+            guard model.windows.indices.contains(model.selectedIndex) else { return false }
+            let window = model.windows[model.selectedIndex]
+            hide()
+            catalog.raise(window)
+            return true
+        case Int64(kVK_Escape):
+            hide()
+            return true
+        default:
+            return false
         }
     }
 
@@ -549,7 +691,7 @@ final class AltTabSwitcherController {
             if currentAppOnly, let frontmostPID {
                 windows = windows.filter { $0.processIdentifier == frontmostPID }
             }
-            windows = customization.limited(windows)
+            windows = customization.limited(Self.groupedByApp(windows))
             guard !Task.isCancelled, self.isActive else { return }
             self.isLoading = false
             guard !windows.isEmpty else {
@@ -557,6 +699,7 @@ final class AltTabSwitcherController {
                 return
             }
             self.model.windows = windows
+            self.model.thumbnails = self.thumbnailService.cachedThumbnails(for: windows)
             self.model.selectedIndex = SwitcherSelection.initialIndex(
                 count: windows.count, reverse: reverse
             )
@@ -571,6 +714,20 @@ final class AltTabSwitcherController {
             guard !Task.isCancelled, self.isActive else { return }
             self.model.thumbnails = thumbnails
         }
+    }
+
+    /// 按应用分组排序：组序按各应用最近窗口出现顺序，组内保持 MRU。
+    static func groupedByApp(_ windows: [WindowDescriptor]) -> [WindowDescriptor] {
+        var groupOrder: [String] = []
+        var groups: [String: [WindowDescriptor]] = [:]
+        for window in windows {
+            let key = window.bundleIdentifier?.lowercased() ?? window.appName
+            if groups[key] == nil {
+                groupOrder.append(key)
+            }
+            groups[key, default: []].append(window)
+        }
+        return groupOrder.flatMap { groups[$0] ?? [] }
     }
 
     private func cycle(reverse: Bool) {
@@ -607,7 +764,7 @@ final class AltTabSwitcherController {
         pendingCommit = false
         loadTask?.cancel()
         loadTask = nil
-        panel?.orderOut(nil)
+        PanelAnimator.hide(panel, animated: customization.panelAnimationEnabled)
     }
 
     private func showPanel() {
@@ -625,7 +782,7 @@ final class AltTabSwitcherController {
         )
         panel.setFrame(CGRect(origin: origin, size: size), display: true)
         panel.allowsKey = true
-        panel.makeKeyAndOrderFront(nil)
+        PanelAnimator.show(panel, animated: customization.panelAnimationEnabled, makeKey: true)
     }
 
     private func makePanel() -> WindowPreviewPanel {
