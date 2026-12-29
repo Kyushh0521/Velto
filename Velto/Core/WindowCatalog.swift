@@ -109,11 +109,22 @@ final class WindowCatalog {
             return collected
         }
 
+        // 同一应用多进程时，辅助进程常枚举出标题=应用名的空白窗口；
+        // 同 bundle 已有真实标题窗口时，这类条目直接丢弃。
+        let all = perApp.flatMap { $0 }
+        let bundlesWithRealTitle = Set(all.filter {
+            !$0.title.isEmpty && $0.title != $0.appName
+        }.compactMap { $0.bundleIdentifier?.lowercased() })
+        let filtered = all.filter { window in
+            guard let bundle = window.bundleIdentifier?.lowercased(),
+                  bundlesWithRealTitle.contains(bundle) else { return true }
+            return !window.title.isEmpty && window.title != window.appName
+        }
         // 同一应用可能有多个进程（如主进程 + 辅助进程）枚举出同名窗口，
         // 按 bundleID + 标题去重，保留能截图/在屏幕上的那个。
         var byKey: [String: WindowDescriptor] = [:]
         var ordered: [WindowDescriptor] = []
-        for window in perApp.flatMap({ $0 }) {
+        for window in filtered {
             let key = "\(window.bundleIdentifier?.lowercased() ?? window.appName)|\(window.title)"
             if let existing = byKey[key] {
                 let existingScore = (existing.cgWindowID != nil ? 2 : 0) + (existing.isOnScreen ? 1 : 0)

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.2 — 2026-12-29
+- Switcher: blank helper windows from secondary processes of the same app (title = app name) are dropped when a real titled window exists
+- 切换器：同应用辅助进程的空白窗口（标题=应用名）在已有真实窗口时丢弃
+
 ## v1.4.1 — 2026-12-29
 - Fixed hover previews sometimes not appearing: hover events now use trailing-edge throttling so the final mouse position is always processed
 - Preview suppression expiry tuned to 1s; shorter in-app feature descriptions
