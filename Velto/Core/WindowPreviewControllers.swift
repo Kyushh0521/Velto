@@ -330,7 +330,7 @@ final class DockPreviewController {
 
         let panel = panel ?? makePanel()
         self.panel = panel
-        positionPanel(panel, itemFrame: item.frame, windowCount: windows.count)
+        positionPanel(panel, itemFrame: item.frame, windows: windows)
         PanelAnimator.show(panel, animated: customization.panelAnimationEnabled)
         startKeyboardNavigation()
 
@@ -393,7 +393,7 @@ final class DockPreviewController {
                     if fresh.map(\.id) != self.model.windows.map(\.id) {
                         self.model.windows = fresh
                         if let panel = self.panel {
-                            self.positionPanel(panel, itemFrame: self.currentDockItemFrame, windowCount: fresh.count)
+                            self.positionPanel(panel, itemFrame: self.currentDockItemFrame, windows: fresh)
                         }
                     }
                 }
@@ -508,15 +508,16 @@ final class DockPreviewController {
     // 面板定位：贴着 Dock 图标、朝屏幕内侧展开，并钳制在可见区域内
     // ------------------------------------------------------------------------
 
-    private func positionPanel(_ panel: WindowPreviewPanel, itemFrame: CGRect?, windowCount: Int) {
+    private func positionPanel(_ panel: WindowPreviewPanel, itemFrame: CGRect?, windows: [WindowDescriptor]) {
         let itemCocoaFrame = itemFrame.map(ScreenCoordinateConverter.cocoaRect(fromQuartz:))
         let anchorPoint = itemCocoaFrame.map { CGPoint(x: $0.midX, y: $0.midY) }
             ?? NSEvent.mouseLocation
         let screen = ScreenCoordinateConverter.screen(containingCocoaPoint: anchorPoint)
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.previewPanelSize(
-            windowCount: windowCount,
-            maxWidth: visible.width - 16
+            windowCount: windows.count,
+            maxWidth: visible.width - 16,
+            thumbnailHeight: WindowPreviewLayout.maxThumbnailHeight(forFrames: windows.map(\.frame))
         )
 
         var origin = CGPoint(x: anchorPoint.x - size.width / 2, y: visible.minY + 8)
@@ -879,7 +880,10 @@ final class AltTabSwitcherController {
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.switcherPanelSize(
             windowCount: max(model.visibleWindows.count, 1),
-            maxSize: CGSize(width: visible.width - 32, height: visible.height - 32)
+            maxSize: CGSize(width: visible.width - 32, height: visible.height - 32),
+            thumbnailHeight: WindowPreviewLayout.maxThumbnailHeight(
+                forFrames: model.visibleWindows.map(\.frame)
+            )
         )
         let origin = CGPoint(
             x: visible.midX - size.width / 2,

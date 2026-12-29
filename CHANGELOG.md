@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.8 — 2026-12-30
+- Thumbnails now preserve each window's aspect ratio (DockDoor-style) instead of filling a fixed 216x128 box, so taller windows are no longer cropped
+- 缩略图按窗口真实宽高比等比显示（参考 DockDoor），较高的窗口不再被裁切
+
 ## v1.4.7 — 2026-12-29
 - Menu bar popover closes immediately after choosing an option; moving the mouse away without choosing dismisses it after 300ms (was 700ms)
 - 菜单栏面板点击选项后立即消失；未点击移开鼠标 300 毫秒后消失（原 700 毫秒）
