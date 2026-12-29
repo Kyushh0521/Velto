@@ -838,9 +838,13 @@ final class AltTabSwitcherController {
             return
         }
         let target = model.selectedWindow
+        // 先立即下线面板，再异步激活目标窗口，避免 AX 操作拖慢面板消失。
+        panel?.orderOut(nil)
         teardown()
         if let target {
-            catalog.raise(target)
+            Task { [catalog] in
+                catalog.raise(target)
+            }
         }
     }
 

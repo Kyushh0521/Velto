@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.14 — 2026-12-29
+- Switcher panel hides instantly on commit; window activation runs asynchronously afterwards
+- 切换器确认后立即消失，窗口激活异步执行
+
 ## v1.3.13 — 2026-12-29
 - Darker control-button glyphs and richer glass color
 - Preview and switcher now sync their window lists while open, so closed windows disappear immediately
