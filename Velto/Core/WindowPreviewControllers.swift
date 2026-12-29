@@ -127,8 +127,9 @@ final class DockPreviewController {
 
         pendingDockItemKey = key
         hoverTask?.cancel()
+        let hoverDelayMs = customization.hoverDelayMs
         hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(self.customization.hoverDelayMs))
+            try? await Task.sleep(for: .milliseconds(hoverDelayMs))
             guard !Task.isCancelled, let self, self.pendingDockItemKey == key else { return }
             self.showPreview(for: item)
         }
