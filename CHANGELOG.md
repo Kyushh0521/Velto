@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.1 — 2026-12-29
+- Fixed hover previews sometimes not appearing: hover events now use trailing-edge throttling so the final mouse position is always processed
+- Preview suppression expiry tuned to 1s; shorter in-app feature descriptions
+- 修复悬停预览偶尔不出现（尾随节流）；抑制过期改为 1 秒；应用内说明简要化
+
 ## v1.4.0 — 2026-12-29
 Consolidated release rolling up the rapid v1.3.1–v1.3.14 iterations.
 

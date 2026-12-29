@@ -225,7 +225,7 @@ final class DockPreviewController {
         if key == suppressedDockItemKey {
             // 抑制只在短时间内有效：鼠标快速移动可能漏掉离开事件，
             // 过期后自动解除，避免之后悬停永远不显示。
-            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 0.5 {
+            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 1.0 {
                 return
             }
             suppressedDockItemKey = nil

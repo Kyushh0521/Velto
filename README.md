@@ -28,7 +28,7 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 - Click a thumbnail to switch to that exact window (un-minimizes and jumps across Spaces automatically)
 - Hover a thumbnail to close, minimize, toggle full screen, or quit the app
 - Works with the Dock on the bottom, left, or right; the panel anchors to the icon
-- Clicking a Dock icon or a preview control suppresses the preview until the mouse leaves and returns (0.5s expiry); the switcher syncs its window list every 0.5s while open
+- Clicking a Dock icon or a preview control suppresses the preview until the mouse leaves and returns (1s expiry); the switcher syncs its window list every 0.5s while open
 
 ### Option+Tab window switcher
 - Option+Tab opens the full window list; keep tapping Tab to cycle, Shift reverses, release Option to confirm, Esc cancels

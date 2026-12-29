@@ -63,6 +63,10 @@ final class DockClickEngine {
     // 悬停节流与缓存：mouseMoved 事件频率很高，必须先做廉价过滤再做 AX 查询。
     private var lastHoverEventTime: TimeInterval = 0
     private var lastHoverItem: DockItemInfo?
+    /// 尾随节流：节流窗口内被丢弃的最后一个位置，窗口结束后补处理，
+    /// 避免鼠标快速移到图标上停住时悬停事件丢失、预览不出现。
+    private var pendingHoverLocation: CGPoint?
+    private var pendingHoverTask: Task<Void, Never>?
     private var cachedDisplayBounds: [CGRect] = []
     private var displayBoundsCacheTime: TimeInterval = 0
 
@@ -633,10 +637,25 @@ final class DockClickEngine {
     private func handleMouseMoved(location: CGPoint) {
         guard config.isEnabled, config.dockPreviewEnabled else { return }
 
-        // 50ms 节流：预览悬停判定不需要逐事件精度。
+        // 50ms 尾随节流：窗口内的事件只保留最后一个位置，窗口结束后补处理，
+        // 保证鼠标停住时的最终位置一定被判定（丢弃式节流会漏掉悬停）。
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastHoverEventTime >= 0.05 else { return }
+        let elapsed = now - lastHoverEventTime
+        if elapsed < 0.05 {
+            pendingHoverLocation = location
+            if pendingHoverTask == nil {
+                pendingHoverTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(Int((0.05 - elapsed) * 1000) + 5))
+                    guard !Task.isCancelled, let self, let pending = self.pendingHoverLocation else { return }
+                    self.pendingHoverLocation = nil
+                    self.pendingHoverTask = nil
+                    self.handleMouseMoved(location: pending)
+                }
+            }
+            return
+        }
         lastHoverEventTime = now
+        pendingHoverLocation = nil
 
         onMouseMoved?(location)
 
