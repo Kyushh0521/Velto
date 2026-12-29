@@ -1,0 +1,48 @@
+name: Build (macOS)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build (Release)
+        run: |
+          xcodebuild \
+            -project ClickAgain.xcodeproj \
+            -scheme ClickAgain \
+            -configuration Release \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Test
+        run: |
+          xcodebuild \
+            -project ClickAgain.xcodeproj \
+            -scheme ClickAgain \
+            -configuration Debug \
+            -derivedDataPath DerivedData \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Package app
+        run: |
+          ditto -c -k --keepParent \
+            DerivedData/Build/Products/Release/ClickAgain.app \
+            ClickAgain-macos.zip
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClickAgain-macos
+          path: ClickAgain-macos.zip
