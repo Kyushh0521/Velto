@@ -375,6 +375,21 @@ final class DockPreviewController {
         liveRefreshTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.panel?.isVisible == true else { return }
+                // 同步窗口列表：已关闭的窗口不再残留预览。
+                if let pid = self.currentAppPID,
+                   let app = NSRunningApplication(processIdentifier: pid) {
+                    let fresh = self.customization.limited(self.catalog.windows(for: app))
+                    if fresh.isEmpty {
+                        self.hide()
+                        return
+                    }
+                    if fresh.map(\.id) != self.model.windows.map(\.id) {
+                        self.model.windows = fresh
+                        if let panel = self.panel {
+                            self.positionPanel(panel, itemFrame: self.currentDockItemFrame, windowCount: fresh.count)
+                        }
+                    }
+                }
                 let thumbnails = await self.thumbnailService.captureThumbnails(for: self.model.windows)
                 guard !Task.isCancelled, self.panel?.isVisible == true else { return }
                 self.model.thumbnails = thumbnails
@@ -753,6 +768,31 @@ final class AltTabSwitcherController {
             let thumbnails = await self.thumbnailService.captureThumbnails(for: windows)
             guard !Task.isCancelled, self.isActive else { return }
             self.model.thumbnails = thumbnails
+
+            // 切换器打开期间同步窗口列表，已关闭窗口立即移除（保持当前选择）。
+            while !Task.isCancelled, self.isActive {
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled, self.isActive else { return }
+                var fresh = await self.catalog.allWindows(excludingBundleIdentifiers: excluded)
+                if currentAppOnly, let frontmostPID {
+                    fresh = fresh.filter { $0.processIdentifier == frontmostPID }
+                }
+                fresh = self.customization.limited(Self.sortedAlphabetically(fresh))
+                guard !Task.isCancelled, self.isActive else { return }
+                if fresh.map(\.id) != self.model.windows.map(\.id) {
+                    let selectedID = self.model.selectedWindow?.id
+                    self.model.windows = fresh
+                    if let selectedID, let index = fresh.firstIndex(where: { $0.id == selectedID }) {
+                        self.model.selectedIndex = index
+                    } else {
+                        self.model.selectedIndex = min(self.model.selectedIndex, max(fresh.count - 1, 0))
+                    }
+                    self.showPanel()
+                    let refreshed = await self.thumbnailService.captureThumbnails(for: fresh)
+                    guard !Task.isCancelled, self.isActive else { return }
+                    self.model.thumbnails = refreshed
+                }
+            }
         }
     }
 

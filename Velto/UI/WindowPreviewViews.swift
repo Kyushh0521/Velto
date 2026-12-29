@@ -220,7 +220,7 @@ struct WindowThumbnailCard: View {
                     .frame(width: 18, height: 18)
                     // macOS 26 Liquid Glass 风格：毛玻璃底 + 半透明彩色 + 高光描边
                     .background(.ultraThinMaterial, in: Circle())
-                    .background(color.opacity(0.55), in: Circle())
+                    .background(color.opacity(0.72), in: Circle())
                     .overlay(
                         Circle().strokeBorder(
                             LinearGradient(
@@ -231,7 +231,7 @@ struct WindowThumbnailCard: View {
                         )
                     )
                     .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-                    .foregroundStyle(.black.opacity(0.55))
+                    .foregroundStyle(.black.opacity(0.82))
             }
             .buttonStyle(.plain)
             .help(help)

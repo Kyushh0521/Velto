@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.13 — 2026-12-29
+- Darker control-button glyphs and richer glass color
+- Preview and switcher now sync their window lists while open, so closed windows disappear immediately
+- 操作按钮图标加深；预览/切换器打开期间同步窗口列表，已关闭窗口立即消失
+
 ## v1.3.12 — 2026-12-29
 - Preview control buttons (close/minimize/full-screen/quit) and thumbnail selection now suppress the preview until the mouse leaves and returns
 - Control buttons restyled in macOS 26 Liquid Glass fashion (frosted material, translucent color, specular rim)
