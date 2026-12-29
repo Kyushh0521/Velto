@@ -90,7 +90,12 @@ jobs:
 
           通用二进制（Apple Silicon + Intel），需要 macOS 14+。
           NOTES
-          gh release create "$TAG" \
-            "Velto-${TAG}-macos.dmg" "Velto-${TAG}-macos.zip" \
-            --title "Velto $TAG" \
-            --notes-file release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Velto-${TAG}-macos.dmg" "Velto-${TAG}-macos.zip" --clobber
+            gh release edit "$TAG" --title "Velto $TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" \
+              "Velto-${TAG}-macos.dmg" "Velto-${TAG}-macos.zip" \
+              --title "Velto $TAG" \
+              --notes-file release-notes.md
+          fi
