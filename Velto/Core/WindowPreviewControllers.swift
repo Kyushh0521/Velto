@@ -846,11 +846,12 @@ final class AltTabSwitcherController {
             return
         }
         let target = model.selectedWindow
-        // 先立即下线面板，再异步激活目标窗口，避免 AX 操作拖慢面板消失。
-        panel?.orderOut(nil)
+        // 松手先让切换列表立刻消失，下一帧再激活目标窗口：
+        // raise 的 AX 操作可能堵住主线程，必须排在面板下线之后。
+        hidePanelInstantly()
         teardown()
         if let target {
-            Task { [catalog] in
+            DispatchQueue.main.async { [catalog] in
                 catalog.raise(target)
             }
         }
@@ -867,9 +868,17 @@ final class AltTabSwitcherController {
         pendingCommit = false
         loadTask?.cancel()
         loadTask = nil
-        // 立即下线面板再激活目标窗口，淡出动画会让面板短暂保持 key 状态干扰激活。
-        panel?.orderOut(nil)
-        panel?.alphaValue = 1
+        hidePanelInstantly()
+    }
+
+    /// 无动画立即隐藏面板：先透明再下线，并清掉进行中的面板/内容动画，
+    /// 保证松手当帧切换列表就消失，不等任何动画或后续 AX 操作。
+    private func hidePanelInstantly() {
+        guard let panel, panel.isVisible else { return }
+        panel.contentView?.layer?.removeAllAnimations()
+        panel.alphaValue = 0
+        panel.orderOut(nil)
+        panel.alphaValue = 1
     }
 
     private func showPanel() {
@@ -896,8 +905,11 @@ final class AltTabSwitcherController {
             model: model,
             onSelect: { [weak self] window in
                 guard let self else { return }
+                self.hidePanelInstantly()
                 self.teardown()
-                self.catalog.raise(window)
+                DispatchQueue.main.async { [catalog = self.catalog] in
+                    catalog.raise(window)
+                }
             },
             onHoverIndex: { [weak self] index in
                 guard let self else { return }

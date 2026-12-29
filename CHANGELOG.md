@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.2 — 2026-12-30
+- Switcher commit is now instant: releasing the modifier hides the switcher list in the same frame (no animation), then the selected window is raised on the next runloop cycle so AX work can never delay the panel disappearing; mouse-click selection follows the same order
+- 切换器确认改为即时：松开修饰键当帧隐藏切换列表（无动画），下一帧再激活选中窗口，AX 操作不再拖慢面板消失；鼠标点选同序
+
 ## v1.5.1 — 2026-12-30
 - Switcher panel sizing fixed: width now accounts for card padding and grows with window count up to 4 columns, height grows by rows (previously 4 windows showed only 3, the 4th hidden on a second row); selecting an off-screen window auto-scrolls it into view; panel shows at most 3 rows, further rows are reached by switching (auto-scrolls to that row); scroll wheel now moves a full row at a time
 - 切换器面板尺寸修复：宽度计入卡片内边距并随窗口数增长（最多 4 列），高度随行数增长（此前 4 个窗口只显示 3 个，第 4 个藏在第二行）；面板最多显示三行，更多行靠切换自动滚动定位；选中未显示的窗口自动滚动到可见位置；滚轮改为按行滚动

@@ -393,9 +393,7 @@ struct WindowSwitcherView: View {
                 // 选中未显示的窗口（如第二行）时自动滚动到可见位置。
                 .onChange(of: model.selectedIndex) { _, newIndex in
                     guard model.windows.indices.contains(newIndex) else { return }
-                    withAnimation(.easeOut(duration: 0.15)) {
-                        proxy.scrollTo(model.windows[newIndex].id, anchor: .center)
-                    }
+                    proxy.scrollTo(model.windows[newIndex].id, anchor: .center)
                 }
                 .onAppear {
                     guard model.windows.indices.contains(model.selectedIndex) else { return }
