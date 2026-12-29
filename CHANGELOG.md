@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.12 — 2026-12-29
+- Preview control buttons (close/minimize/full-screen/quit) and thumbnail selection now suppress the preview until the mouse leaves and returns
+- Control buttons restyled in macOS 26 Liquid Glass fashion (frosted material, translucent color, specular rim)
+- Preview suppression expires after 1.2s so a missed mouse-leave event can no longer block hover previews
+- 操作按钮点击后抑制预览；按钮改为 macOS 26 毛玻璃风格；抑制自动过期防悬停失效
+
 ## v1.3.11 — 2026-12-29
 - Menu bar popover: opaque window background, no transparent top/bottom strips
 - Dock preview retries when window enumeration transiently returns empty, so previews reliably appear

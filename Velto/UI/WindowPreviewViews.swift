@@ -218,8 +218,19 @@ struct WindowThumbnailCard: View {
                 Image(systemName: symbol)
                     .font(.system(size: 9, weight: .bold))
                     .frame(width: 18, height: 18)
-                    .background(color, in: Circle())
-                    .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+                    // macOS 26 Liquid Glass 风格：毛玻璃底 + 半透明彩色 + 高光描边
+                    .background(.ultraThinMaterial, in: Circle())
+                    .background(color.opacity(0.55), in: Circle())
+                    .overlay(
+                        Circle().strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.75), .white.opacity(0.15)],
+                                startPoint: .top, endPoint: .bottom
+                            ),
+                            lineWidth: 0.75
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
                     .foregroundStyle(.black.opacity(0.55))
             }
             .buttonStyle(.plain)

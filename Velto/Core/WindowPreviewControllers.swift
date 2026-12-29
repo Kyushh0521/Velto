@@ -184,6 +184,7 @@ final class DockPreviewController {
     private var pendingDockItemKey: String?
     /// 右键/中键后抑制预览的图标，鼠标离开该图标后解除（避免挡住 Dock 右键菜单）。
     private var suppressedDockItemKey: String?
+    private var suppressedAt: Date?
 
     var isEnabled = false {
         didSet {
@@ -222,7 +223,14 @@ final class DockPreviewController {
 
         let key = dockItemKey(item)
         if key == suppressedDockItemKey {
-            return
+            // 抑制只在短时间内有效：鼠标快速移动可能漏掉离开事件，
+            // 过期后自动解除，避免之后悬停永远不显示。
+            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 1.2 {
+                return
+            }
+            suppressedDockItemKey = nil
+            suppressedAt = nil
+            pendingDockItemKey = nil
         }
         suppressedDockItemKey = nil
         if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
@@ -329,19 +337,19 @@ final class DockPreviewController {
             model: model,
             onSelect: { [weak self] window in
                 guard let self else { return }
-                self.hide()
+                self.suppressAndHide()
                 self.catalog.raise(window)
             },
             onClose: { [weak self] window in self?.performControl { $0.close(window) } },
             onMinimize: { [weak self] window in self?.performControl { $0.minimize(window) } },
             onFullScreen: { [weak self] window in
                 guard let self else { return }
-                self.hide()
+                self.suppressAndHide()
                 self.catalog.toggleFullScreen(window)
             },
             onQuit: { [weak self] window in
                 guard let self else { return }
-                self.hide()
+                self.suppressAndHide()
                 self.catalog.quitApplication(of: window)
             }
         )
@@ -350,25 +358,16 @@ final class DockPreviewController {
     }
 
     /// 关闭/最小化后刷新窗口列表；无窗口剩余时关闭面板。
+    /// 操作后隐藏并抑制预览，鼠标移开再放回才重新显示。
+    private func suppressAndHide() {
+        suppressedDockItemKey = pendingDockItemKey
+        suppressedAt = Date()
+        hide()
+    }
+
     private func performControl(_ action: (WindowCatalog) -> Void) {
         action(catalog)
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(320))
-            guard let self, let pid = self.currentAppPID,
-                  let app = NSRunningApplication(processIdentifier: pid) else {
-                self?.hide()
-                return
-            }
-            let windows = self.customization.limited(self.catalog.windows(for: app))
-            if windows.isEmpty {
-                self.hide()
-            } else {
-                self.model.windows = windows
-                if let panel = self.panel {
-                    self.positionPanel(panel, itemFrame: self.currentDockItemFrame, windowCount: windows.count)
-                }
-            }
-        }
+        suppressAndHide()
     }
 
     private func startLiveRefresh() {
@@ -450,6 +449,7 @@ final class DockPreviewController {
                 return false
             }
             suppressedDockItemKey = pendingDockItemKey
+            suppressedAt = Date()
             hide()
             return false
         }
