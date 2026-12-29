@@ -13,6 +13,8 @@ import SwiftUI
 struct MenuBarPopoverView: View {
     @Bindable var appState: AppState
     @Environment(\.openWindow) private var openWindow
+    @State private var opacity: Double = 1
+    @State private var dismissTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -33,8 +35,34 @@ struct MenuBarPopoverView: View {
         .padding(12)
         .frame(width: 288)
         .background(.regularMaterial)
+        .opacity(opacity)
+        .onHover { hovering in
+            if hovering {
+                // 鼠标聚焦于菜单窗口：取消淡出，保持显示。
+                dismissTask?.cancel()
+                dismissTask = nil
+                withAnimation(.easeOut(duration: 0.15)) { opacity = 1 }
+            } else {
+                // 鼠标移出：短暂宽限后淡出消失。
+                dismissTask?.cancel()
+                dismissTask = Task {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeIn(duration: 0.25)) { opacity = 0 }
+                    try? await Task.sleep(for: .milliseconds(260))
+                    guard !Task.isCancelled else { return }
+                    NSApplication.shared.keyWindow?.close()
+                }
+            }
+        }
         .onAppear {
+            opacity = 1
             appState.refreshPermissionStatus()
+        }
+        .onDisappear {
+            dismissTask?.cancel()
+            dismissTask = nil
+            opacity = 1
         }
     }
 

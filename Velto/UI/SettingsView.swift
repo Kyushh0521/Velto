@@ -499,9 +499,9 @@ struct SettingsView: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2.5) {
                     HStack(spacing: 6) {
-                        Text("Panstanic")
+                        Text("QingTengStudio")
                             .font(.caption.weight(.semibold))
-                        Text("灵感提供")
+                        Text("ClickAgain")
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 5)
@@ -509,7 +509,7 @@ struct SettingsView: View {
                             .background(.quaternary.opacity(0.8), in: Capsule())
                     }
 
-                    Text("产品体验细节与创意灵感来源。")
+                    Text(L10n.t("Original ClickAgain project that Velto is derived from (MIT).", "Velto 衍生自 QingTengStudio 的开源项目 ClickAgain（MIT）。"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -517,9 +517,9 @@ struct SettingsView: View {
                 Spacer(minLength: 6)
 
                 Button {
-                    appState.openInspirationWebsite()
+                    appState.openClickAgainRepository()
                 } label: {
-                    Text("访问网站 ↗")
+                    Text(L10n.t("Visit project ↗", "访问项目 ↗"))
                         .font(.caption2.weight(.medium))
                 }
                 .buttonStyle(.bordered)

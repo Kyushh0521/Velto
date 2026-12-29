@@ -20,7 +20,7 @@ final class AppState {
     static let githubRepositoryURL = URL(
         string: "https://github.com/\(ReleaseUpdater.repositoryOwner)/\(ReleaseUpdater.repositoryName)"
     )!
-    static let inspirationWebsiteURL = URL(string: "https://www.panstanic.com")!
+    static let clickAgainRepositoryURL = URL(string: "https://github.com/qingtengCHINA/ClickAgain")!
 
     private let preferences: PreferencesStore
     private let engine: DockClickEngine
@@ -389,8 +389,8 @@ final class AppState {
         NSWorkspace.shared.open(Self.githubRepositoryURL)
     }
 
-    func openInspirationWebsite() {
-        NSWorkspace.shared.open(Self.inspirationWebsiteURL)
+    func openClickAgainRepository() {
+        NSWorkspace.shared.open(Self.clickAgainRepositoryURL)
     }
 
     // ========================================================================

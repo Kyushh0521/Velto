@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.5 — 2026-12-29
+- Menu bar popover stays while the mouse is over it and fades out automatically after the mouse leaves
+- Open-source credit now thanks QingTengStudio (ClickAgain) instead of Panstanic
+- 菜单栏面板鼠标聚焦保持显示、移出自动淡出；开源致谢改为 QingTengStudio
+
 ## v1.3.4 — 2026-12-29
 - Stronger duplicate-window removal in previews/switcher (same title + overlapping frame, title-less helper windows)
 - Clicking a Dock icon (open/minimize) suppresses the preview until the mouse leaves and returns
