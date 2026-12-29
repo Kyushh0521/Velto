@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.7 — 2026-12-29
+- Menu bar popover closes immediately after choosing an option; moving the mouse away without choosing dismisses it after 300ms (was 700ms)
+- 菜单栏面板点击选项后立即消失；未点击移开鼠标 300 毫秒后消失（原 700 毫秒）
+
 ## v1.4.6 — 2026-12-29
 - Right/middle-click suppression no longer expires while the context menu is open; preview returns only after the mouse leaves the icon
 - 右键菜单期间预览抑制不自动过期，移开图标后才恢复

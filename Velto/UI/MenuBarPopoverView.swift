@@ -45,7 +45,7 @@ struct MenuBarPopoverView: View {
                 // 鼠标移出：短暂宽限后直接消失（不淡出）。
                 dismissTask?.cancel()
                 dismissTask = Task {
-                    try? await Task.sleep(for: .milliseconds(700))
+                    try? await Task.sleep(for: .milliseconds(300))
                     guard !Task.isCancelled else { return }
                     popoverWindow?.close()
                 }
@@ -157,6 +157,7 @@ struct MenuBarPopoverView: View {
 
             Button {
                 appState.requestAccessibilityPermission()
+                closePopover()
             } label: {
                 Text(L10n.t("Open System Settings", "前往系统设置授权"))
                     .font(.system(size: 11.5, weight: .medium))
@@ -169,6 +170,7 @@ struct MenuBarPopoverView: View {
 
             Button {
                 appState.resetAccessibilityPermission()
+                closePopover()
             } label: {
                 Text(L10n.t("Reset permission & re-grant", "重置权限并重新授权"))
                     .font(.system(size: 11.5, weight: .medium))
@@ -290,9 +292,8 @@ struct MenuBarPopoverView: View {
                     systemImage: "arrow.down.right.and.arrow.up.left",
                     isSelected: appState.behavior == .minimizeWindows
                 ) {
-                    withAnimation(.snappy(duration: 0.18)) {
-                        appState.behavior = .minimizeWindows
-                    }
+                    appState.behavior = .minimizeWindows
+                    closePopover()
                 }
 
                 ModeOptionTile(
@@ -301,9 +302,8 @@ struct MenuBarPopoverView: View {
                     systemImage: "eye.slash",
                     isSelected: appState.behavior == .hideApplication
                 ) {
-                    withAnimation(.snappy(duration: 0.18)) {
-                        appState.behavior = .hideApplication
-                    }
+                    appState.behavior = .hideApplication
+                    closePopover()
                 }
             }
         }
@@ -322,6 +322,7 @@ struct MenuBarPopoverView: View {
                 style: .support
             ) {
                 appState.openGitHubRepository()
+                closePopover()
             }
             .help("前往 GitHub 仓库为 Velto 点亮 Star")
 
@@ -371,6 +372,14 @@ struct MenuBarPopoverView: View {
     private func openSettingsWindow() {
         openWindow(id: VeltoApp.settingsWindowID)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        closePopover()
+    }
+
+    /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）。
+    private func closePopover() {
+        dismissTask?.cancel()
+        dismissTask = nil
+        popoverWindow?.close()
     }
 }
 
