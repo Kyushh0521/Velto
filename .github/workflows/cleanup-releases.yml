@@ -1,0 +1,18 @@
+name: Cleanup old releases
+on:
+  push:
+    paths:
+      - ".github/workflows/cleanup-releases.yml"
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete v1.4.1-v1.4.14 releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 14); do
+            gh release delete "v1.4.$i" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          done
