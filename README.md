@@ -24,21 +24,23 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 ## Features
 
 ### Live Dock window previews
-- Hover a running app's Dock icon to see live thumbnails (~2 fps) of all its windows, including minimized and other-Space windows
-- Click a thumbnail to switch to that exact window (un-minimizes and jumps across Spaces automatically)
-- Hover a thumbnail to close, minimize, toggle full screen, or quit the app
+- Hover a running app's Dock icon to see live thumbnails (~2 fps) of all its windows, including minimized and other-Space windows (minimized/off-Space windows show their last captured frame)
+- Each window gets a frame scaled to its own aspect ratio; the panel's total width/height adapt dynamically and every image is centered in its frame, never cropped
+- Click a thumbnail to switch to that exact window (un-minimizes and jumps across Spaces automatically); arrow keys + Return work too, Esc closes
+- Hover a thumbnail for Liquid Glass controls: close, minimize, toggle full screen, or quit the app
 - Works with the Dock on the bottom, left, or right; the panel anchors to the icon
-- Clicking a Dock icon or a preview control suppresses the preview until the mouse leaves and returns (1s expiry); the switcher syncs its window list every 0.5s while open
+- Clicking a Dock icon or a preview control suppresses the preview until the mouse leaves and returns (1s expiry); right/middle-click suppression lasts while the Dock context menu is open, so the preview never covers it
+- Phantom/helper windows (picture-in-picture shells, media viewers, background processes) are filtered out, so no duplicate or blank cards
 
 ### Option+Tab window switcher
-- Option+Tab opens the full window list; keep tapping Tab to cycle, Shift reverses, release Option to confirm, Esc cancels
-- Windows sorted alphabetically (Chinese names first, then English)
+- Option+Tab opens the full window list (minimized, other-Space, and hidden-app windows included); keep tapping Tab or use arrow keys to cycle, Shift reverses, release Option to confirm, Esc cancels
+- Windows sorted alphabetically (Chinese names first, then English); the list syncs every 0.5s while open, so closed windows vanish and the panel hides instantly on confirm
 - Option+` switches between windows of the current app only
 
 ### Click a Dock icon to minimize / restore
 - Click the frontmost app's Dock icon to minimize all its windows (or hide the app); click again to restore them all
 - Middle-click a Dock icon to open a new window; optional global hotkey to minimize everything
-- Excluded-apps list, launch at login, GitHub update checks
+- Excluded-apps list (applies to click-to-minimize and previews), launch at login, GitHub update checks, diagnostics log export
 
 ## Shortcuts
 
@@ -46,14 +48,15 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 | --- | --- |
 | Preview an app's windows | Hover its Dock icon |
 | Jump to a specific window | Click its thumbnail in the preview |
-| Cycle all windows | Hold Option, tap Tab (Shift reverses, release Option to confirm, Esc cancels) |
+| Cycle all windows | Hold Option, tap Tab or arrow keys (Shift reverses, release Option to confirm, Esc cancels) |
+| Navigate the preview | Arrow keys / Tab, Return to switch, Esc to close |
 | Current app's windows only | Option+` |
 | Minimize / restore an app | Click its Dock icon |
 | New window | Middle-click its Dock icon |
 
 ## Settings
 
-Click the menu bar icon to open settings: toggle Dock previews and the Option+Tab switcher, click-to-minimize behavior (minimize vs. hide), middle-click action, minimize-all hotkey, excluded apps, preview/switcher customization (hover delay, thumbnail size and count limit, refresh rate, switcher modifier key, panel animation), in-app language (English/中文), launch at login, and update checks.
+Click the menu bar icon for the quick panel (enable switch, minimize/hide mode, permission and update notices, Settings, quit): clicking an option closes it immediately, moving the mouse away closes it after 300ms, and the icon highlight clears with it. Full settings cover Dock previews and the Option+Tab switcher, click-to-minimize behavior (minimize vs. hide), middle-click action, minimize-all hotkey, excluded apps, preview/switcher customization (hover delay, thumbnail size and count limit, refresh rate, switcher modifier key, panel animation), in-app language (English default, 中文 available), launch at login, permission reset & re-grant helpers, diagnostics export, and update checks. Permissions survive updates (fixed signing identity); a one-time re-grant is only needed when upgrading from builds before v1.3.3.
 
 ## Permissions
 
@@ -79,7 +82,7 @@ After first launch, enable Velto under System Settings → Privacy & Security �
 Check that Accessibility permission is granted, and that Dock previews are enabled in Velto's settings. Previews only show for running apps with windows.
 
 **Thumbnails show only an icon and title.**
-Screen Recording permission is missing. Grant it under System Settings → Privacy & Security → Screen Recording, then relaunch Velto.
+Screen Recording permission is missing. Grant it under System Settings → Privacy & Security → Screen Recording, then relaunch Velto. If the switch is already on after an update, use Settings → Permissions → Reset & re-grant, then relaunch.
 
 **Option+Tab does nothing.**
 Make sure the switcher is enabled in settings and Accessibility permission is granted. Note this is Option+Tab, not Command+Tab — macOS keeps its own app switcher.

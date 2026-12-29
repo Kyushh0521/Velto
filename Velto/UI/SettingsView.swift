@@ -120,7 +120,7 @@ struct SettingsView: View {
                 Toggle(isOn: $appState.dockPreviewEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.t("Live window previews on Dock hover", "悬停 Dock 图标显示实时窗口预览"))
-                        Text(L10n.t("Hover a Dock icon to preview its windows; click a thumbnail to jump to it.", "悬停 Dock 图标预览窗口，点击缩略图切换"))
+                        Text(L10n.t("Hover a Dock icon to preview its windows, each framed to its own size; click a thumbnail to jump to it.", "悬停 Dock 图标预览窗口，各窗口按自身大小成框，点击缩略图切换"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
