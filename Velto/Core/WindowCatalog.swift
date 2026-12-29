@@ -349,8 +349,8 @@ final class WindowCatalog {
         }
         // 去掉无 CG 匹配且无标题的 AX 条目：多为后台辅助窗，
         // 展示出来就是一张空白缩略图（与真实窗口重复）。
-        if result.count > 1 {
-            result.removeAll { $0.cgWindowID == nil && $0.title.isEmpty }
+        if result.contains(where: { !$0.title.isEmpty }) {
+            result.removeAll { $0.title.isEmpty }
         }
         // 同标题且矩形大面积重叠的视为同一窗口，只保留有 CG 匹配（能截图）的那个。
         var deduped: [WindowDescriptor] = []

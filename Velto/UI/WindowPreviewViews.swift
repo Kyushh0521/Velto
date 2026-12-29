@@ -312,7 +312,7 @@ struct WindowSwitcherView: View {
                 Image(systemName: "rectangle.stack")
                     .foregroundStyle(.secondary)
                 if model.query.isEmpty {
-                    Text(L10n.t("Switch windows · type to search · release to confirm", "切换窗口 · 输入文字搜索 · 松开确认"))
+                    Text(L10n.t("Switch windows · release to confirm", "切换窗口 · 松开确认"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {

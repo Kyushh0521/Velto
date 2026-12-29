@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.7 — 2026-12-29
+- Duplicate blank previews fixed at the root: CG-only helper windows are no longer appended when an app has real AX windows, and title-less entries are dropped
+- Menu bar popover disappears directly after the mouse leaves (no fade)
+- Removed type-to-search from the switcher (unusable while holding the modifier)
+- 重复空白预览根治；菜单面板移出直接消失；删除切换器输入搜索
+
 ## v1.3.6 — 2026-12-29
 - Screen Recording troubleshooting in Settings: reset & re-grant plus one-click relaunch (the permission only takes effect for a fresh process)
 - 设置中增加屏幕录制重置重新授权与一键重启（权限需新进程才生效）
