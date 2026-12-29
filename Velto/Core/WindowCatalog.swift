@@ -347,9 +347,33 @@ final class WindowCatalog {
                 axWindow: AXWindowBox(element: axWindow)
             ))
         }
-        // 去掉无 CG 匹配、无标题且无矩形的 AX 条目：多为后台辅助窗，
+        // 去掉无 CG 匹配且无标题的 AX 条目：多为后台辅助窗，
         // 展示出来就是一张空白缩略图（与真实窗口重复）。
-        result.removeAll { $0.cgWindowID == nil && $0.title.isEmpty && $0.frame == .zero }
+        if result.count > 1 {
+            result.removeAll { $0.cgWindowID == nil && $0.title.isEmpty }
+        }
+        // 同标题且矩形大面积重叠的视为同一窗口，只保留有 CG 匹配（能截图）的那个。
+        var deduped: [WindowDescriptor] = []
+        for candidate in result {
+            if let existingIndex = deduped.firstIndex(where: { existing in
+                guard !candidate.title.isEmpty, candidate.title == existing.title else {
+                    return false
+                }
+                let intersection = candidate.frame.intersection(existing.frame)
+                guard !intersection.isNull, existing.frame.width > 0, existing.frame.height > 0 else {
+                    return candidate.frame == existing.frame
+                }
+                let overlap = intersection.width * intersection.height
+                return overlap / (existing.frame.width * existing.frame.height) > 0.3
+            }) {
+                if deduped[existingIndex].cgWindowID == nil, candidate.cgWindowID != nil {
+                    deduped[existingIndex] = candidate
+                }
+            } else {
+                deduped.append(candidate)
+            }
+        }
+        result = deduped
 
         // AX 未覆盖的普通窗口（如部分应用的独立面板）也补齐，确保不漏窗；
         // 与已有窗口大面积重叠或同标题的视为同一窗口的重复条目，跳过。

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.4 — 2026-12-29
+- Stronger duplicate-window removal in previews/switcher (same title + overlapping frame, title-less helper windows)
+- Clicking a Dock icon (open/minimize) suppresses the preview until the mouse leaves and returns
+- Removed the Minimized badge so switcher grid cards align evenly
+- 重复窗口强去重；点击 Dock 后抑制预览（移开再放回才显示）；去掉已最小化徽标，网格严格对齐
+
 ## v1.3.3 — 2026-12-29
 - Permissions survive updates: the app is signed with a fixed designated requirement (bundle ID only), so Accessibility/Screen Recording grants no longer reset on every update
 - Fixed the transparent frame around the menu bar popover

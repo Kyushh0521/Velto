@@ -403,6 +403,7 @@ final class DockPreviewController {
     private func startKeyboardNavigation() {
         keyEventTap.install(
             mask: (CGEventMask(1) << CGEventType.keyDown.rawValue)
+                | (CGEventMask(1) << CGEventType.leftMouseDown.rawValue)
                 | (CGEventMask(1) << CGEventType.rightMouseDown.rawValue)
                 | (CGEventMask(1) << CGEventType.otherMouseDown.rawValue),
             callback: Self.keyEventTapCallback,
@@ -418,20 +419,26 @@ final class DockPreviewController {
         guard let userInfo else { return Unmanaged.passUnretained(event) }
         let controller = Unmanaged<DockPreviewController>.fromOpaque(userInfo).takeUnretainedValue()
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        let location = event.location
         let shouldConsume = MainActor.assumeIsolated {
-            controller.handlePreviewKey(type: type, keyCode: keyCode)
+            controller.handlePreviewKey(type: type, keyCode: keyCode, location: location)
         }
         return shouldConsume ? nil : Unmanaged.passUnretained(event)
     }
 
-    private func handlePreviewKey(type: CGEventType, keyCode: Int64) -> Bool {
+    private func handlePreviewKey(type: CGEventType, keyCode: Int64, location: CGPoint) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             keyEventTap.reenableIfDisabled()
             return false
         }
-        // 右键/中键：立即隐藏预览并抑制到鼠标离开图标，避免挡住 Dock 右键菜单；
-        // 事件本身放行，Dock 菜单正常弹出。
-        if type == .rightMouseDown || type == .otherMouseDown {
+        // 左键/右键/中键：立即隐藏预览并抑制到鼠标离开图标——
+        // 点击 Dock 打开/最小化后不再弹预览，右键菜单也不被挡；事件放行。
+        if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
+            // 点击预览面板本身（选窗口）不抑制，交给卡片点击处理。
+            if let panel, panel.isVisible,
+               ScreenCoordinateConverter.quartzRect(fromCocoa: panel.frame).contains(location) {
+                return false
+            }
             suppressedDockItemKey = pendingDockItemKey
             hide()
             return false

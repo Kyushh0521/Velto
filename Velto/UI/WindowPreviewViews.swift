@@ -165,16 +165,6 @@ struct WindowThumbnailCard: View {
                     .padding(6)
                 }
 
-                if window.isMinimized {
-                    Text(L10n.t("Minimized", "已最小化"))
-                        .font(.caption2)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.black.opacity(0.55), in: Capsule())
-                        .foregroundStyle(.white)
-                        .padding(6)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                }
             }
 
             HStack(spacing: 5) {
