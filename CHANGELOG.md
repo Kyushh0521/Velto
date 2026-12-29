@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.9 — 2026-12-30
+- Fixed menu bar icon keeping its highlighted background after opening Settings (popover now dismisses through the status item button so SwiftUI clears the highlight)
+- 修复打开偏好设置后菜单栏图标残留高亮背景（改为经状态栏按钮正常收起面板）
+
 ## v1.4.8 — 2026-12-30
 - Thumbnails now preserve each window's aspect ratio (DockDoor-style) instead of filling a fixed 216x128 box, so taller windows are no longer cropped
 - 缩略图按窗口真实宽高比等比显示（参考 DockDoor），较高的窗口不再被裁切

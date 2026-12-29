@@ -47,7 +47,7 @@ struct MenuBarPopoverView: View {
                 dismissTask = Task {
                     try? await Task.sleep(for: .milliseconds(300))
                     guard !Task.isCancelled else { return }
-                    popoverWindow?.close()
+                    closePopover()
                 }
             }
         }
@@ -370,16 +370,42 @@ struct MenuBarPopoverView: View {
     }
 
     private func openSettingsWindow() {
+        closePopover()
         openWindow(id: VeltoApp.settingsWindowID)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        closePopover()
     }
 
     /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）。
+    /// 不能直接 close() 窗口：SwiftUI 的 MenuBarExtra 不会同步内部状态，
+    /// 状态栏图标会残留高亮背景。改为模拟点击状态栏按钮，由 SwiftUI 正常收起。
     private func closePopover() {
         dismissTask?.cancel()
         dismissTask = nil
-        popoverWindow?.close()
+        guard popoverWindow?.isVisible == true else { return }
+        if let button = Self.statusItemButton() {
+            button.performClick(nil)
+        } else {
+            popoverWindow?.close()
+        }
+    }
+
+    private static func statusItemButton() -> NSStatusBarButton? {
+        for window in NSApp.windows
+        where String(describing: type(of: window)).contains("StatusBar") {
+            if let button = findStatusButton(in: window.contentView) {
+                return button
+            }
+        }
+        return nil
+    }
+
+    private static func findStatusButton(in view: NSView?) -> NSStatusBarButton? {
+        guard let view else { return nil }
+        if let button = view as? NSStatusBarButton { return button }
+        for subview in view.subviews {
+            if let button = findStatusButton(in: subview) { return button }
+        }
+        return nil
     }
 }
 
