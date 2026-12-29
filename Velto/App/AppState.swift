@@ -298,6 +298,22 @@ final class AppState {
         }
     }
 
+    /// 更新后系统设置里开关仍开着但权限失效（ad-hoc 签名身份变化）时，
+    /// 重置本应用的辅助功能授权记录并重新申请。
+    func resetAccessibilityPermission() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = [
+            "reset", "Accessibility",
+            Bundle.main.bundleIdentifier ?? "com.winstonlab.velto"
+        ]
+        try? process.run()
+        process.waitUntilExit()
+        _ = AccessibilityPermission.requestPromptIfNeeded()
+        AccessibilityPermission.openSystemSettings()
+        startPermissionPolling()
+    }
+
     func requestAccessibilityPermission() {
         _ = AccessibilityPermission.requestPromptIfNeeded()
         AccessibilityPermission.openSystemSettings()

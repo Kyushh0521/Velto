@@ -182,6 +182,8 @@ final class DockPreviewController {
     private var currentAppPID: pid_t?
     private var currentDockItemFrame: CGRect?
     private var pendingDockItemKey: String?
+    /// 右键/中键后抑制预览的图标，鼠标离开该图标后解除（避免挡住 Dock 右键菜单）。
+    private var suppressedDockItemKey: String?
 
     var isEnabled = false {
         didSet {
@@ -212,12 +214,17 @@ final class DockPreviewController {
 
         guard let item, item.isApplicationDockItem, item.isRunning else {
             pendingDockItemKey = nil
+            suppressedDockItemKey = nil
             hoverTask?.cancel()
             scheduleHideIfMouseOutside(location: location)
             return
         }
 
         let key = dockItemKey(item)
+        if key == suppressedDockItemKey {
+            return
+        }
+        suppressedDockItemKey = nil
         if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
             // 仍停留在同一图标：取消待关闭状态即可。
             hideTask?.cancel()
@@ -238,6 +245,7 @@ final class DockPreviewController {
     }
 
     private func armHoverTask(for item: DockItemInfo, key: String) {
+        startKeyboardNavigation()
         hoverTask?.cancel()
         let hoverDelayMs = customization.hoverDelayMs
         hoverTask = Task { [weak self] in
@@ -394,7 +402,9 @@ final class DockPreviewController {
 
     private func startKeyboardNavigation() {
         keyEventTap.install(
-            mask: CGEventMask(1) << CGEventType.keyDown.rawValue,
+            mask: (CGEventMask(1) << CGEventType.keyDown.rawValue)
+                | (CGEventMask(1) << CGEventType.rightMouseDown.rawValue)
+                | (CGEventMask(1) << CGEventType.otherMouseDown.rawValue),
             callback: Self.keyEventTapCallback,
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         )
@@ -417,6 +427,13 @@ final class DockPreviewController {
     private func handlePreviewKey(type: CGEventType, keyCode: Int64) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             keyEventTap.reenableIfDisabled()
+            return false
+        }
+        // 右键/中键：立即隐藏预览并抑制到鼠标离开图标，避免挡住 Dock 右键菜单；
+        // 事件本身放行，Dock 菜单正常弹出。
+        if type == .rightMouseDown || type == .otherMouseDown {
+            suppressedDockItemKey = pendingDockItemKey
+            hide()
             return false
         }
         guard type == .keyDown, panel?.isVisible == true, !model.windows.isEmpty else {

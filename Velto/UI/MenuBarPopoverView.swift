@@ -119,7 +119,10 @@ struct MenuBarPopoverView: View {
                 .help("刷新权限状态")
             }
 
-            Text(L10n.t("Takes effect immediately, no restart needed.", "授权后立即生效，无需重启应用。"))
+            Text(L10n.t(
+                "If the switch is already on after an update, the old grant no longer matches this build — reset and grant again.",
+                "若更新后开关已开启仍警告，说明旧授权与新版本不匹配，重置后重新授权即可。"
+            ))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
@@ -133,6 +136,17 @@ struct MenuBarPopoverView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(.orange)
+            .controlSize(.small)
+
+            Button {
+                appState.resetAccessibilityPermission()
+            } label: {
+                Text(L10n.t("Reset permission & re-grant", "重置权限并重新授权"))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4.5)
+            }
+            .buttonStyle(.bordered)
             .controlSize(.small)
         }
         .padding(10)

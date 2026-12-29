@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.2 — 2026-12-29
+- Right/middle-click on a Dock icon hides the preview and suppresses it until the mouse leaves the icon, so the Dock context menu is never covered
+- Accessibility warning after updates: explains the stale-grant cause and adds a one-click reset & re-grant button
+- 右键/中键点击 Dock 图标时隐藏并抑制预览（离开图标后恢复），不再挡住右键菜单；辅助功能警告增加原因说明与一键重置重新授权
+
 ## v1.3.1 — 2026-12-29
 - About page author is now Winston; preview control buttons use macOS traffic-light colors
 - Fixed duplicate blank thumbnail for single-window apps, hover sometimes not showing the preview, and switcher/preview selection not opening the window
