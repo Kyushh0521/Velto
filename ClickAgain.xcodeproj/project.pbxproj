@@ -65,7 +65,7 @@
 		6CB2F6F6A0AEB969F584F0E1 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
 		6D1C1E1B0B0D6DD9CE16DE2B /* StatusTrioMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusTrioMonitor.swift; sourceTree = "<group>"; };
 		7019FCA9C1A4D7B578135757 /* GlobalHotkeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyCenter.swift; sourceTree = "<group>"; };
-		885F1EF93157589757F9D609 /* ClickAgain.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClickAgain.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		885F1EF93157589757F9D609 /* Velto.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Velto.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9950FF5C7B3FF183EDA3CBF3 /* DockClickEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockClickEngine.swift; sourceTree = "<group>"; };
 		99F43E223C4F5457522117AB /* ReleaseUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseUpdater.swift; sourceTree = "<group>"; };
 		9DFAA50A6D5709E3250F0CCA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -204,7 +204,7 @@
 		D6F3C67B255877061E7EBB46 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				885F1EF93157589757F9D609 /* ClickAgain.app */,
+				885F1EF93157589757F9D609 /* Velto.app */,
 				5AA4E06742DB24EB65579E7B /* ClickAgainTests.xctest */,
 			);
 			name = Products;
@@ -246,7 +246,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickAgain;
-			productReference = 885F1EF93157589757F9D609 /* ClickAgain.app */;
+			productReference = 885F1EF93157589757F9D609 /* Velto.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -367,8 +367,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.clickagain.app;
-				PRODUCT_NAME = ClickAgain;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto;
+				PRODUCT_NAME = Velto;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -451,9 +451,9 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.clickagain.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickAgain.app/Contents/MacOS/ClickAgain";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Velto.app/Contents/MacOS/Velto";
 			};
 			name = Debug;
 		};
@@ -470,9 +470,9 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.clickagain.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickAgain.app/Contents/MacOS/ClickAgain";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Velto.app/Contents/MacOS/Velto";
 			};
 			name = Release;
 		};
@@ -550,8 +550,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.clickagain.app;
-				PRODUCT_NAME = ClickAgain;
+				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto;
+				PRODUCT_NAME = Velto;
 				SDKROOT = macosx;
 			};
 			name = Release;

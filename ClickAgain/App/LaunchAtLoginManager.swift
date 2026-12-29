@@ -13,7 +13,7 @@ import os
 
 @MainActor
 final class LaunchAtLoginManager {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "LaunchAtLogin")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "LaunchAtLogin")
 
     var isEnabled: Bool {
         SMAppService.mainApp.status == .enabled

@@ -255,7 +255,7 @@ struct StatusTrioAndPreferencesTests {
 
     @Test("中键新开窗口默认关闭、菜单栏图标默认经典，自定义多样式配置写入后可完整还原")
     func newPreferencesRoundTrip() throws {
-        let suiteName = "com.clickagain.tests.\(UUID().uuidString)"
+        let suiteName = "com.winstonlab.velto.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

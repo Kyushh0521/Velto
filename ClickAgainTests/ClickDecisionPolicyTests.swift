@@ -600,7 +600,7 @@ struct PreferencesStoreTests {
 
     @Test("偏好设置写入后能正确还原并生成策略配置")
     func preferencesRoundTrip() throws {
-        let suiteName = "com.clickagain.tests.\(UUID().uuidString)"
+        let suiteName = "com.winstonlab.velto.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

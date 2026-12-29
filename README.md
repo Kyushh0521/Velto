@@ -1,6 +1,7 @@
 <div align="center">
   <img src="ClickAgain/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="112" height="112" alt="ClickAgain App Icon" />
-  <h1>ClickAgain</h1>
+  <h1>Velto</h1>
+  <p>Velto is a derivative of the open-source [ClickAgain](https://github.com/qingtengCHINA/ClickAgain) (MIT, © QingTengStudio), adding Dock hover live window previews and Alt+Tab window switching.</p>
   <p><strong>Click an active app's Dock icon again to minimize or hide it — plus middle-click to open a new window, bringing Windows taskbar muscle memory natively to macOS.</strong></p>
 
   <p>

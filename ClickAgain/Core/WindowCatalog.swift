@@ -47,7 +47,7 @@ struct WindowDescriptor: Identifiable, Sendable {
 
 @MainActor
 final class WindowCatalog {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "WindowCatalog")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "WindowCatalog")
 
     /// 枚举指定应用的全部窗口（含最小化与其它桌面空间的窗口）。
     func windows(for app: NSRunningApplication) -> [WindowDescriptor] {
@@ -447,7 +447,7 @@ private struct CGImageBox: @unchecked Sendable {
 
 @MainActor
 final class WindowThumbnailService {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "WindowThumbnail")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "WindowThumbnail")
 
     /// 缩略图最大边长（像素）。预览面板显示宽度约 220pt，2x 下 440px 足够清晰，
     /// 相比全分辨率截图可大幅降低 GPU/内存开销。

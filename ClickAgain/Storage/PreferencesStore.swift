@@ -23,18 +23,18 @@ struct ExcludedAppEntry: Codable, Hashable, Identifiable, Sendable {
 @MainActor
 final class PreferencesStore {
     private enum Key {
-        static let isEnabled = "clickagain.isEnabled"
-        static let behavior = "clickagain.behavior"
-        static let fallbackToHide = "clickagain.fallbackToHideWhenUnminimizable"
-        static let excludedApps = "clickagain.excludedApps"
-        static let hasLaunchedBefore = "clickagain.hasLaunchedBefore"
-        static let minimizeAllHotkeyEnabled = "clickagain.minimizeAllHotkeyEnabled"
-        static let minimizeAllHotkeyPreset = "clickagain.minimizeAllHotkeyPreset"
-        static let middleClickNewWindowEnabled = "clickagain.middleClickNewWindowEnabled"
-        static let menuBarIconStyle = "clickagain.menuBarIconStyle"
-        static let statusTrioIconOptions = "clickagain.statusTrioIconOptions"
-        static let dockPreviewEnabled = "clickagain.dockPreviewEnabled"
-        static let altTabSwitcherEnabled = "clickagain.altTabSwitcherEnabled"
+        static let isEnabled = "velto.isEnabled"
+        static let behavior = "velto.behavior"
+        static let fallbackToHide = "velto.fallbackToHideWhenUnminimizable"
+        static let excludedApps = "velto.excludedApps"
+        static let hasLaunchedBefore = "velto.hasLaunchedBefore"
+        static let minimizeAllHotkeyEnabled = "velto.minimizeAllHotkeyEnabled"
+        static let minimizeAllHotkeyPreset = "velto.minimizeAllHotkeyPreset"
+        static let middleClickNewWindowEnabled = "velto.middleClickNewWindowEnabled"
+        static let menuBarIconStyle = "velto.menuBarIconStyle"
+        static let statusTrioIconOptions = "velto.statusTrioIconOptions"
+        static let dockPreviewEnabled = "velto.dockPreviewEnabled"
+        static let altTabSwitcherEnabled = "velto.altTabSwitcherEnabled"
     }
 
     private let defaults: UserDefaults

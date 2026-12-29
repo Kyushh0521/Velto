@@ -34,7 +34,7 @@ struct ClickAgainApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("ClickAgain 偏好设置", id: Self.settingsWindowID) {
+        Window("Velto 偏好设置", id: Self.settingsWindowID) {
             SettingsView(appState: appState)
         }
         .windowResizability(.contentSize)
@@ -46,10 +46,10 @@ struct ClickAgainApp: App {
         switch appState.menuBarIconStyle {
         case .classic:
             Image(systemName: menuBarSymbolName)
-                .accessibilityLabel("ClickAgain")
+                .accessibilityLabel("Velto")
         case .statusTrio:
             Image(nsImage: appState.statusTrioMenuBarImage)
-                .accessibilityLabel("ClickAgain")
+                .accessibilityLabel("Velto")
         }
     }
 

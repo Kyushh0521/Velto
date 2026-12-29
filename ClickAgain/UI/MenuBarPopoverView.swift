@@ -52,7 +52,7 @@ struct MenuBarPopoverView: View {
 
             VStack(alignment: .leading, spacing: 2.5) {
                 HStack(spacing: 6) {
-                    Text("ClickAgain")
+                    Text("Velto")
                         .font(.system(size: 14, weight: .semibold))
                     statusDotPill
                 }
@@ -66,7 +66,7 @@ struct MenuBarPopoverView: View {
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .controlSize(.small)
-                .accessibilityLabel("启用 ClickAgain")
+                .accessibilityLabel("启用 Velto")
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9.5)
@@ -280,7 +280,7 @@ struct MenuBarPopoverView: View {
             ) {
                 appState.openGitHubRepository()
             }
-            .help("前往 GitHub 仓库为 ClickAgain 点亮 Star")
+            .help("前往 GitHub 仓库为 Velto 点亮 Star")
 
             Divider()
                 .opacity(0.35)

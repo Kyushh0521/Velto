@@ -61,7 +61,7 @@ enum GlobalHotkeyPreset: String, CaseIterable, Identifiable, Codable, Sendable {
 
 @MainActor
 final class GlobalHotkeyCenter {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "GlobalHotkeyCenter")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "GlobalHotkeyCenter")
 
     /// 热键签名（'CAGA'）与编号：用于在 Carbon 事件回调中识别本应用注册的热键。
     /// 在 C 回调中使用字面量比对，避免 Swift 6 并发模式下跨隔离访问静态常量。

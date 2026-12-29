@@ -1,6 +1,7 @@
 <div align="center">
   <img src="ClickAgain/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="112" height="112" alt="ClickAgain 应用图标" />
-  <h1>ClickAgain</h1>
+  <h1>Velto</h1>
+  <p>Velto 是基于开源项目 [ClickAgain](https://github.com/qingtengCHINA/ClickAgain)（MIT 许可证，© QingTengStudio）的衍生版本，新增 Dock 悬停实时窗口预览与 ⌥Tab 全窗口切换。</p>
   <p><strong>再次点击程序坞（Dock）图标自动最小化或隐藏当前应用，并支持鼠标中键新开窗口，为 macOS 带来如 Windows 任务栏般自然顺手的窗口体验。</strong></p>
 
   <p>

@@ -180,7 +180,7 @@ struct SettingsView: View {
                         }
                     }
 
-                    Text("快捷键受 ClickAgain 主开关与辅助功能权限共同控制，无需额外系统权限；最小化后的窗口可在下次点击其 Dock 图标时一键全部还原。")
+                    Text("快捷键受 Velto 主开关与辅助功能权限共同控制，无需额外系统权限；最小化后的窗口可在下次点击其 Dock 图标时一键全部还原。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -293,7 +293,7 @@ struct SettingsView: View {
                         .font(.headline)
                     Text(
                         appState.hasAccessibilityPermission
-                            ? "已授权，ClickAgain 正在正常监听 Dock 图标点击。"
+                            ? "已授权，Velto 正在正常监听 Dock 图标点击。"
                             : "尚未授权，请按以下步骤启用权限，无需重启应用。"
                     )
                     .font(.caption)
@@ -313,8 +313,8 @@ struct SettingsView: View {
                 )
                 stepRow(
                     number: "2",
-                    title: "勾选开启 ClickAgain",
-                    detail: "若列表中尚未出现 ClickAgain，可点击左下角“+”手动添加应用。"
+                    title: "勾选开启 Velto",
+                    detail: "若列表中尚未出现 Velto，可点击左下角“+”手动添加应用。"
                 )
                 stepRow(
                     number: "3",
@@ -374,7 +374,7 @@ struct SettingsView: View {
                     .padding(.top, 4)
 
                 VStack(spacing: 3) {
-                    Text("ClickAgain")
+                    Text("Velto")
                         .font(.title3.weight(.semibold))
                     Text("当前版本 v\(appVersionText)")
                         .font(.caption)

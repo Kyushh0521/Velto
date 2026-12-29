@@ -1,6 +1,6 @@
-name: ClickAgain
+name: Velto
 options:
-  bundleIdPrefix: com.clickagain
+  bundleIdPrefix: com.winstonlab
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "16.0"
@@ -27,8 +27,8 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.clickagain.app
-        PRODUCT_NAME: ClickAgain
+        PRODUCT_BUNDLE_IDENTIFIER: com.winstonlab.velto
+        PRODUCT_NAME: Velto
         INFOPLIST_FILE: ClickAgain/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: ClickAgain/Resources/ClickAgain.entitlements
         CODE_SIGN_IDENTITY: "-"
@@ -47,14 +47,14 @@ targets:
       path: ClickAgain/Resources/Info.plist
       properties:
         CFBundleDevelopmentRegion: zh_CN
-        CFBundleDisplayName: ClickAgain
+        CFBundleDisplayName: Velto
         CFBundleIconName: AppIcon
         CFBundleShortVersionString: "1.1.1"
         CFBundleVersion: "6"
         LSApplicationCategoryType: public.app-category.utilities
         LSUIElement: true
-        NSAccessibilityUsageDescription: "ClickAgain 需要辅助功能权限来识别程序坞（Dock）图标点击，并最小化或隐藏当前活跃应用的窗口。"
-        NSScreenCaptureUsageDescription: "ClickAgain 需要屏幕录制权限来在 Dock 悬停预览与 ⌥Tab 切换器中显示窗口的实时画面。"
+        NSAccessibilityUsageDescription: "Velto 需要辅助功能权限来识别程序坞（Dock）图标点击，并最小化或隐藏当前活跃应用的窗口。"
+        NSScreenCaptureUsageDescription: "Velto 需要屏幕录制权限来在 Dock 悬停预览与 ⌥Tab 切换器中显示窗口的实时画面。"
         NSHumanReadableCopyright: "Copyright © 2026 QingTengStudio. All rights reserved."
 
   ClickAgainTests:
@@ -68,9 +68,9 @@ targets:
       - target: ClickAgain
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.clickagain.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.winstonlab.velto.tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ClickAgain.app/Contents/MacOS/ClickAgain"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Velto.app/Contents/MacOS/Velto"
         BUNDLE_LOADER: "$(TEST_HOST)"

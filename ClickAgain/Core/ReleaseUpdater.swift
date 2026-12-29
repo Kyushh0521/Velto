@@ -161,7 +161,7 @@ enum UpdateError: LocalizedError, Sendable {
         case .mountFailed(let detail):
             "挂载更新镜像失败：\(detail)"
         case .appBundleNotFoundInDMG:
-            "更新镜像中未找到 ClickAgain.app"
+            "更新镜像中未找到 Velto.app"
         case .bundleIdentifierMismatch(let expected, let actual):
             "安装包签名标识不匹配（期望 \(expected)，实际 \(actual ?? "未知")）"
         case .stagingFailed(let detail):
@@ -176,8 +176,8 @@ enum UpdateError: LocalizedError, Sendable {
 
 @MainActor
 final class ReleaseUpdater {
-    static let repositoryOwner = "qingtengCHINA"
-    static let repositoryName = "ClickAgain"
+    static let repositoryOwner = "Kyushh0521"
+    static let repositoryName = "Velto"
     static let latestReleaseAPIURL = URL(
         string: "https://api.github.com/repos/\(repositoryOwner)/\(repositoryName)/releases/latest"
     )!
@@ -185,7 +185,7 @@ final class ReleaseUpdater {
         string: "https://github.com/\(repositoryOwner)/\(repositoryName)/releases"
     )!
 
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "ReleaseUpdater")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "ReleaseUpdater")
 
     let currentVersionString: String
     let currentVersion: SemanticVersion
@@ -193,7 +193,7 @@ final class ReleaseUpdater {
 
     init(
         currentVersionString: String = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.1",
-        expectedBundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.clickagain.app"
+        expectedBundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.winstonlab.velto"
     ) {
         self.currentVersionString = currentVersionString
         self.currentVersion = SemanticVersion(parsing: currentVersionString) ?? SemanticVersion(major: 1, minor: 0, patch: 0)
@@ -227,7 +227,7 @@ final class ReleaseUpdater {
             tagName: release.tagName,
             title: release.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 ? release.name!
-                : "ClickAgain \(release.tagName)",
+                : "Velto \(release.tagName)",
             releaseNotes: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             releasePageURL: release.htmlURL,
             dmgDownloadURL: dmgAsset?.browserDownloadURL,
@@ -246,7 +246,7 @@ final class ReleaseUpdater {
         request.timeoutInterval = 15
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("ClickAgain/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Velto/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -272,10 +272,10 @@ final class ReleaseUpdater {
         }
 
         let workDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ClickAgainUpdate-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("VeltoUpdate-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
 
-        let dmgFileURL = workDir.appendingPathComponent(update.dmgAssetName ?? "ClickAgain-\(update.version).dmg")
+        let dmgFileURL = workDir.appendingPathComponent(update.dmgAssetName ?? "Velto-\(update.version).dmg")
 
         // 1. 流式下载 DMG 并实时回报进度
         try await streamDownload(from: dmgURL, to: dmgFileURL, expectedBytes: update.dmgSizeBytes, onProgress: onProgress)
@@ -325,7 +325,7 @@ final class ReleaseUpdater {
         var request = URLRequest(url: remoteURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 120
-        request.setValue("ClickAgain/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Velto/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
 
         let (asyncBytes, response) = try await URLSession.shared.bytes(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -419,7 +419,7 @@ final class ReleaseUpdater {
             )
         }
 
-        let stagedAppURL = workDir.appendingPathComponent("ClickAgain.app", isDirectory: true)
+        let stagedAppURL = workDir.appendingPathComponent("Velto.app", isDirectory: true)
         if FileManager.default.fileExists(atPath: stagedAppURL.path) {
             try FileManager.default.removeItem(at: stagedAppURL)
         }
@@ -443,7 +443,7 @@ final class ReleaseUpdater {
 
     private func resolveInstallDestination(currentBundleURL: URL) -> URL {
         if currentBundleURL.path.hasPrefix("/Volumes/") || !isParentDirectoryWritable(for: currentBundleURL) {
-            return URL(fileURLWithPath: "/Applications/ClickAgain.app", isDirectory: true)
+            return URL(fileURLWithPath: "/Applications/Velto.app", isDirectory: true)
         }
         return currentBundleURL
     }
@@ -458,7 +458,7 @@ final class ReleaseUpdater {
         workDir: URL,
         oldPID: pid_t
     ) throws {
-        let backupAppURL = workDir.appendingPathComponent("ClickAgain-backup.app", isDirectory: true)
+        let backupAppURL = workDir.appendingPathComponent("Velto-backup.app", isDirectory: true)
         let scriptURL = workDir.appendingPathComponent("apply-update.zsh")
 
         let script = """

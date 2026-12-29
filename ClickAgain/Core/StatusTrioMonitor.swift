@@ -198,7 +198,7 @@ final class StatusTrioMonitor {
         init(monitor: StatusTrioMonitor) { self.monitor = monitor }
     }
 
-    private let ioQueue = DispatchQueue(label: "com.clickagain.statustrio.io", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "com.winstonlab.statustrio.io", qos: .utility)
 
     private var isRunning = false
     private var pathMonitor: NWPathMonitor?

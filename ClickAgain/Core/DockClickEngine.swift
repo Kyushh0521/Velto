@@ -14,7 +14,7 @@ import os
 
 @MainActor
 final class DockClickEngine {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "DockClickEngine")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "DockClickEngine")
 
     /// 在鼠标抬起后短暂延迟执行，让 Dock 先完成自身的按压态复原与常规处理，避免状态卡滞。
     private static let postClickExecutionDelay: Duration = .milliseconds(45)

@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E4603AB17D33047A002DD562"
-               BuildableName = "ClickAgain.app"
+               BuildableName = "Velto.app"
                BlueprintName = "ClickAgain"
                ReferencedContainer = "container:ClickAgain.xcodeproj">
             </BuildableReference>
@@ -55,7 +55,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E4603AB17D33047A002DD562"
-            BuildableName = "ClickAgain.app"
+            BuildableName = "Velto.app"
             BlueprintName = "ClickAgain"
             ReferencedContainer = "container:ClickAgain.xcodeproj">
          </BuildableReference>
@@ -72,7 +72,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E4603AB17D33047A002DD562"
-            BuildableName = "ClickAgain.app"
+            BuildableName = "Velto.app"
             BlueprintName = "ClickAgain"
             ReferencedContainer = "container:ClickAgain.xcodeproj">
          </BuildableReference>

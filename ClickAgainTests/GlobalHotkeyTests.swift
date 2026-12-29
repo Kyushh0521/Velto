@@ -48,7 +48,7 @@ struct GlobalHotkeyPreferencesTests {
 
     @Test("快捷键默认关闭、预设默认 ⌃⌥Esc，写入后能正确还原")
     func hotkeyPreferencesRoundTrip() throws {
-        let suiteName = "com.clickagain.tests.\(UUID().uuidString)"
+        let suiteName = "com.winstonlab.velto.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

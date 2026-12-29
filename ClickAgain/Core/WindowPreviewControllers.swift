@@ -70,7 +70,7 @@ enum ScreenCoordinateConverter {
 
 @MainActor
 final class DockPreviewController {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "DockPreview")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "DockPreview")
     /// 悬停多久后弹出预览，避免鼠标划过 Dock 时频繁闪烁与截图。
     private static let hoverDelay: Duration = .milliseconds(350)
     /// 实时画面刷新间隔：2fps 足够感知变化，又不持续占用 GPU。
@@ -344,7 +344,7 @@ final class DockPreviewController {
 
 @MainActor
 final class AltTabSwitcherController {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "AltTabSwitcher")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "AltTabSwitcher")
 
     private let catalog: WindowCatalog
     private let thumbnailService: WindowThumbnailService

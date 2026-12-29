@@ -26,7 +26,7 @@ struct MenuBarIconPickerSection: View {
             ) {
                 MenuBarIconOptionCard(
                     title: "默认图标",
-                    subtitle: "ClickAgain 经典样式",
+                    subtitle: "Velto 经典样式",
                     isSelected: appState.menuBarIconStyle == .classic
                 ) {
                     Image(systemName: "dock.arrow.down.rectangle")
@@ -101,7 +101,7 @@ struct MenuBarIconPickerSection: View {
         } header: {
             Text("状态栏图标")
         } footer: {
-            Text("点击状态栏图标仍打开 ClickAgain 控制面板。多样式图标几何设计致谢开源项目 Status Trio（详见“关于”页）。")
+            Text("点击状态栏图标仍打开 Velto 控制面板。多样式图标几何设计致谢开源项目 Status Trio（详见“关于”页）。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

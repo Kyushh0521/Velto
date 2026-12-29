@@ -423,7 +423,7 @@ private enum WindowAccessBridge {
 
 @MainActor
 final class WindowController {
-    private static let logger = Logger(subsystem: "com.clickagain.app", category: "WindowController")
+    private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "WindowController")
 
     /// 判断目标应用在当前桌面空间是否至少存在一个可见普通窗口。
     func hasVisibleWindowOnCurrentSpace(for pid: pid_t) -> Bool {
