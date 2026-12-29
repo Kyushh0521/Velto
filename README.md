@@ -46,7 +46,7 @@ Velto collects and uploads no data; window images exist only in memory to draw t
 
 ## Install
 
-Download the `Velto-macos` artifact from the latest [Actions build](https://github.com/Kyushh0521/Velto/actions), unzip `Velto.app`, and drag it into Applications.
+Download the latest `.dmg` (or `.zip`) from [Releases](https://github.com/Kyushh0521/Velto/releases), open it, and drag `Velto.app` into Applications.
 
 > The build is not notarized by Apple. If Gatekeeper blocks the first launch, right-click the app and choose Open, or run
 > `xattr -dr com.apple.quarantine /Applications/Velto.app`

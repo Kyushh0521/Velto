@@ -46,7 +46,7 @@ Velto 不收集、不上传任何数据；窗口画面只在本机内存中用�
 
 ## 安装
 
-在 [Actions](https://github.com/Kyushh0521/Velto/actions) 最新一次构建中下载 `Velto-macos` 产物，解压得到 `Velto.app`，拖入「应用程序」即可。
+从 [Releases](https://github.com/Kyushh0521/Velto/releases) 下载最新 `.dmg`（或 `.zip`），打开后把 `Velto.app` 拖入「应用程序」即可。
 
 > 构建产物未做 Apple 公证，首次打开若被 Gatekeeper 拦截：右键点击 App →「打开」，或在终端执行
 > `xattr -dr com.apple.quarantine /Applications/Velto.app`

@@ -50,8 +50,8 @@ targets:
         CFBundleDevelopmentRegion: zh_CN
         CFBundleDisplayName: Velto
         CFBundleIconName: AppIcon
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "6"
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
         LSApplicationCategoryType: public.app-category.utilities
         LSUIElement: true
         NSAccessibilityUsageDescription: "Velto 需要辅助功能权限来识别程序坞（Dock）图标点击，并最小化或隐藏当前活跃应用的窗口。"
