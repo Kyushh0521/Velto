@@ -28,6 +28,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.winstonlab.velto
+        PRODUCT_MODULE_NAME: ClickAgain
         PRODUCT_NAME: Velto
         INFOPLIST_FILE: ClickAgain/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: ClickAgain/Resources/ClickAgain.entitlements
