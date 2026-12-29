@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0 — 2026-12-29
+- Customization settings for previews and the switcher: hover delay (0–1000 ms), thumbnail size (S/M/L), max thumbnails shown, preview refresh rate (static/1/2 fps), and switcher modifier key (⌥/⌃/⌘ + Tab)
+- 新增自定义设置：悬停延迟、缩略图大小、最多显示数量、预览刷新率、切换器修饰键
+
 ## v1.0.0 — 2026-12-29
 - First release: click a Dock icon to minimize/restore windows, Dock-hover live window previews, Option+Tab window switching with type-to-search
 - App icon: overlapping windows with a V over a Dock tray, soft lavender gradient, macOS icon grid

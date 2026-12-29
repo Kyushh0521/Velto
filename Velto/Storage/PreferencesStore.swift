@@ -35,6 +35,11 @@ final class PreferencesStore {
         static let statusTrioIconOptions = "velto.statusTrioIconOptions"
         static let dockPreviewEnabled = "velto.dockPreviewEnabled"
         static let altTabSwitcherEnabled = "velto.altTabSwitcherEnabled"
+        static let previewHoverDelayMs = "velto.previewHoverDelayMs"
+        static let thumbnailSize = "velto.thumbnailSize"
+        static let maxThumbnails = "velto.maxThumbnails"
+        static let previewRefreshRate = "velto.previewRefreshRate"
+        static let switcherModifier = "velto.switcherModifier"
     }
 
     private let defaults: UserDefaults
@@ -172,6 +177,37 @@ final class PreferencesStore {
             return defaults.bool(forKey: Key.altTabSwitcherEnabled)
         }
         set { defaults.set(newValue, forKey: Key.altTabSwitcherEnabled) }
+    }
+
+    /// 预览与切换自定义参数。
+    var previewCustomization: PreviewCustomization {
+        get {
+            var value = PreviewCustomization()
+            if defaults.object(forKey: Key.previewHoverDelayMs) != nil {
+                value.hoverDelayMs = defaults.integer(forKey: Key.previewHoverDelayMs)
+            }
+            if let raw = defaults.string(forKey: Key.thumbnailSize),
+               let size = ThumbnailSize(rawValue: raw) {
+                value.thumbnailSize = size
+            }
+            value.maxThumbnails = defaults.integer(forKey: Key.maxThumbnails)
+            if let raw = defaults.string(forKey: Key.previewRefreshRate),
+               let rate = PreviewRefreshRate(rawValue: raw) {
+                value.refreshRate = rate
+            }
+            if let raw = defaults.string(forKey: Key.switcherModifier),
+               let modifier = SwitcherModifier(rawValue: raw) {
+                value.switcherModifier = modifier
+            }
+            return value
+        }
+        set {
+            defaults.set(newValue.hoverDelayMs, forKey: Key.previewHoverDelayMs)
+            defaults.set(newValue.thumbnailSize.rawValue, forKey: Key.thumbnailSize)
+            defaults.set(newValue.maxThumbnails, forKey: Key.maxThumbnails)
+            defaults.set(newValue.refreshRate.rawValue, forKey: Key.previewRefreshRate)
+            defaults.set(newValue.switcherModifier.rawValue, forKey: Key.switcherModifier)
+        }
     }
 
     /// 组装传递给核心判定引擎的策略配置快照。

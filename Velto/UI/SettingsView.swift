@@ -128,10 +128,68 @@ struct SettingsView: View {
 
                 Toggle(isOn: $appState.altTabSwitcherEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("⌥Tab 全窗口切换")
-                        Text("按住 ⌥ 点按 Tab 在全部窗口间循环（⇧ 反向），松开 ⌥ 确认，Esc 取消，输入文字可搜索；⌥` 只切换当前应用的窗口")
+                        Text("\(appState.previewCustomization.switcherModifier.symbol)Tab 全窗口切换")
+                        Text("按住 \(appState.previewCustomization.switcherModifier.symbol) 点按 Tab 在全部窗口间循环（⇧ 反向），松开确认，Esc 取消，输入文字可搜索；\(appState.previewCustomization.switcherModifier.symbol)` 只切换当前应用的窗口")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                if appState.dockPreviewEnabled || appState.altTabSwitcherEnabled {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("悬停延迟")
+                            Slider(
+                                value: Binding(
+                                    get: { Double(appState.previewCustomization.hoverDelayMs) },
+                                    set: { appState.previewCustomization.hoverDelayMs = Int($0) }
+                                ),
+                                in: 0...1000,
+                                step: 50
+                            )
+                            Text("\(appState.previewCustomization.hoverDelayMs) ms")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(width: 64, alignment: .trailing)
+                        }
+
+                        Picker("缩略图大小", selection: $appState.previewCustomization.thumbnailSize) {
+                            ForEach(ThumbnailSize.allCases) { size in
+                                Text(size.label).tag(size)
+                            }
+                        }
+
+                        Stepper(
+                            value: $appState.previewCustomization.maxThumbnails,
+                            in: 0...24
+                        ) {
+                            HStack {
+                                Text("最多显示缩略图")
+                                Spacer()
+                                Text(appState.previewCustomization.maxThumbnails == 0
+                                    ? "不限制"
+                                    : "\(appState.previewCustomization.maxThumbnails) 个")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        Picker("预览刷新率", selection: $appState.previewCustomization.refreshRate) {
+                            ForEach(PreviewRefreshRate.allCases) { rate in
+                                Text(rate.label).tag(rate)
+                            }
+                        }
+
+                        Picker("切换器快捷键", selection: $appState.previewCustomization.switcherModifier) {
+                            ForEach(SwitcherModifier.allCases) { modifier in
+                                Text("\(modifier.label) + Tab").tag(modifier)
+                            }
+                        }
+
+                        if appState.previewCustomization.switcherModifier == .command {
+                            Text("注意：⌘Tab 与系统应用切换冲突，Velto 会拦截它；系统切换器将不可用。")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
                     }
                 }
 

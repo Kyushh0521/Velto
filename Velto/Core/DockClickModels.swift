@@ -196,6 +196,85 @@ enum EngineStatus: Sendable, Equatable {
     }
 }
 
+// ============================================================================
+// 窗口预览与切换自定义
+// ============================================================================
+
+/// 缩略图卡片大小。
+enum ThumbnailSize: String, CaseIterable, Identifiable, Sendable {
+    case small, medium, large
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .small: "小"
+        case .medium: "中"
+        case .large: "大"
+        }
+    }
+    var cardWidth: CGFloat {
+        switch self {
+        case .small: 168
+        case .medium: 216
+        case .large: 272
+        }
+    }
+}
+
+/// Dock 预览实时画面刷新率。
+enum PreviewRefreshRate: String, CaseIterable, Identifiable, Sendable {
+    case off, oneFPS, twoFPS
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .off: "不刷新（静态）"
+        case .oneFPS: "1 fps"
+        case .twoFPS: "2 fps"
+        }
+    }
+    /// nil 表示只捕获一帧。
+    var interval: Duration? {
+        switch self {
+        case .off: nil
+        case .oneFPS: .seconds(1)
+        case .twoFPS: .milliseconds(500)
+        }
+    }
+}
+
+/// 窗口切换器修饰键。
+enum SwitcherModifier: String, CaseIterable, Identifiable, Sendable {
+    case option, control, command
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .option: "⌥ Option"
+        case .control: "⌃ Control"
+        case .command: "⌘ Command"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .option: "⌥"
+        case .control: "⌃"
+        case .command: "⌘"
+        }
+    }
+}
+
+/// 预览与切换的自定义参数快照，由 AppState 同步给两个控制器。
+struct PreviewCustomization: Sendable, Equatable {
+    var hoverDelayMs: Int = 350
+    var thumbnailSize: ThumbnailSize = .medium
+    /// 0 表示不限制。
+    var maxThumbnails: Int = 0
+    var refreshRate: PreviewRefreshRate = .twoFPS
+    var switcherModifier: SwitcherModifier = .option
+
+    func limited<T>(_ items: [T]) -> [T] {
+        maxThumbnails > 0 ? Array(items.prefix(maxThumbnails)) : items
+    }
+}
+
 /// 执行窗口最小化/隐藏/新开窗口后的结果反馈。
 enum WindowActionResult: Sendable, Equatable {
     case minimized(windowCount: Int)

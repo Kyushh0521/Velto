@@ -53,7 +53,7 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 
 ## Settings
 
-Click the menu bar icon to open settings: toggle Dock previews and the Option+Tab switcher, click-to-minimize behavior (minimize vs. hide), middle-click action, minimize-all hotkey, excluded apps, menu bar icon style (default two-window glyph matching the app icon, or Status Trio presets), launch at login, and update checks.
+Click the menu bar icon to open settings: toggle Dock previews and the Option+Tab switcher, click-to-minimize behavior (minimize vs. hide), middle-click action, minimize-all hotkey, excluded apps, preview/switcher customization (hover delay, thumbnail size and count limit, refresh rate, switcher modifier key), menu bar icon style (default two-window glyph matching the app icon, or Status Trio presets), launch at login, and update checks.
 
 ## Permissions
 

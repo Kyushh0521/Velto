@@ -17,8 +17,9 @@ enum DockEdge: Sendable, Equatable {
 }
 
 enum WindowPreviewLayout {
-    static let cardWidth: CGFloat = 216
-    static let cardThumbnailHeight: CGFloat = 128
+    /// 当前卡片宽度，由设置中的缩略图大小同步（默认中号 216）。
+    static var cardWidth: CGFloat = 216
+    static var cardThumbnailHeight: CGFloat { cardWidth * 128 / 216 }
     static let cardSpacing: CGFloat = 10
     static let panelPadding: CGFloat = 12
     static let headerHeight: CGFloat = 26

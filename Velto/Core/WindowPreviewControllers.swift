@@ -71,10 +71,8 @@ enum ScreenCoordinateConverter {
 @MainActor
 final class DockPreviewController {
     private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "DockPreview")
-    /// 悬停多久后弹出预览，避免鼠标划过 Dock 时频繁闪烁与截图。
-    private static let hoverDelay: Duration = .milliseconds(350)
-    /// 实时画面刷新间隔：2fps 足够感知变化，又不持续占用 GPU。
-    private static let liveRefreshInterval: Duration = .milliseconds(500)
+    /// 用户自定义参数（悬停延迟、缩略图上限、刷新率），由 AppState 同步。
+    var customization = PreviewCustomization()
     /// 鼠标离开图标/面板后的关闭宽限，容忍移动途中的短暂越界。
     private static let hideGraceDelay: Duration = .milliseconds(280)
 
@@ -130,7 +128,7 @@ final class DockPreviewController {
         pendingDockItemKey = key
         hoverTask?.cancel()
         hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.hoverDelay)
+            try? await Task.sleep(for: .milliseconds(customization.hoverDelayMs))
             guard !Task.isCancelled, let self, self.pendingDockItemKey == key else { return }
             self.showPreview(for: item)
         }
@@ -163,7 +161,7 @@ final class DockPreviewController {
             hide()
             return
         }
-        let windows = catalog.windows(for: app)
+        let windows = customization.limited(catalog.windows(for: app))
         guard !windows.isEmpty else {
             hide()
             return
@@ -220,7 +218,7 @@ final class DockPreviewController {
                 self?.hide()
                 return
             }
-            let windows = self.catalog.windows(for: app)
+            let windows = self.customization.limited(self.catalog.windows(for: app))
             if windows.isEmpty {
                 self.hide()
             } else {
@@ -241,7 +239,8 @@ final class DockPreviewController {
                 guard !Task.isCancelled, self.panel?.isVisible == true else { return }
                 self.model.thumbnails = thumbnails
                 self.model.hasScreenCapturePermission = self.thumbnailService.hasScreenCapturePermission
-                try? await Task.sleep(for: Self.liveRefreshInterval)
+                guard let interval = self.customization.refreshRate.interval else { return }
+                try? await Task.sleep(for: interval)
             }
         }
     }
@@ -363,6 +362,9 @@ final class AltTabSwitcherController {
         didSet { syncEventTap() }
     }
 
+    /// 用户自定义参数（修饰键、缩略图上限），由 AppState 同步。
+    var customization = PreviewCustomization()
+
     init(catalog: WindowCatalog, thumbnailService: WindowThumbnailService) {
         self.catalog = catalog
         self.thumbnailService = thumbnailService
@@ -463,12 +465,19 @@ final class AltTabSwitcherController {
             return false
         }
 
-        let optionHeld = flags.contains(.maskAlternate)
-        let commandOrControlHeld = flags.contains(.maskCommand) || flags.contains(.maskControl)
+        let modifierFlag: CGEventFlags = switch customization.switcherModifier {
+        case .option: .maskAlternate
+        case .control: .maskControl
+        case .command: .maskCommand
+        }
+        let modifierHeld = flags.contains(modifierFlag)
+        let otherModifiersHeld = [.maskAlternate, .maskCommand, .maskControl]
+            .filter { $0 != modifierFlag }
+            .contains { flags.contains($0) }
 
         if type == .flagsChanged {
-            // 松开 Option 即确认选择（与 Windows Alt+Tab 一致）。
-            if isActive, !optionHeld {
+            // 松开修饰键即确认选择（与 Windows Alt+Tab 一致）。
+            if isActive, !modifierHeld {
                 commit()
                 return true
             }
@@ -480,7 +489,7 @@ final class AltTabSwitcherController {
         let isGrave = keyCode == Int64(kVK_ANSI_Grave)
 
         if !isActive {
-            guard optionHeld, !commandOrControlHeld, isTab || isGrave else {
+            guard modifierHeld, !otherModifiersHeld, isTab || isGrave else {
                 return false
             }
             begin(reverse: flags.contains(.maskShift), currentAppOnly: isGrave)
@@ -505,8 +514,8 @@ final class AltTabSwitcherController {
             commit()
             return true
         default:
-            // 输入文字即搜索过滤（忽略带 ⌘/⌃ 的组合键）。
-            if !commandOrControlHeld,
+            // 输入文字即搜索过滤（忽略带其他修饰键的组合键）。
+            if !otherModifiersHeld,
                characters.count == 1,
                let scalar = characters.unicodeScalars.first,
                !CharacterSet.controlCharacters.contains(scalar) {
@@ -539,6 +548,7 @@ final class AltTabSwitcherController {
             if currentAppOnly, let frontmostPID {
                 windows = windows.filter { $0.processIdentifier == frontmostPID }
             }
+            windows = customization.limited(windows)
             guard !Task.isCancelled, self.isActive else { return }
             self.isLoading = false
             guard !windows.isEmpty else {

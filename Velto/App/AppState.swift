@@ -101,6 +101,14 @@ final class AppState {
         }
     }
 
+    /// 预览与切换自定义参数（悬停延迟、缩略图大小/上限、刷新率、修饰键）。
+    var previewCustomization: PreviewCustomization {
+        didSet {
+            preferences.previewCustomization = previewCustomization
+            applyPreviewCustomization()
+        }
+    }
+
     /// 是否已获得屏幕录制权限（实时预览画面与窗口标题需要）。
     private(set) var hasScreenCapturePermission: Bool = false
 
@@ -151,6 +159,7 @@ final class AppState {
         self.middleClickNewWindowEnabled = preferences.middleClickNewWindowEnabled
         self.dockPreviewEnabled = preferences.dockPreviewEnabled
         self.altTabSwitcherEnabled = preferences.altTabSwitcherEnabled
+        self.previewCustomization = preferences.previewCustomization
         self.menuBarIconStyle = preferences.menuBarIconStyle
         let initialTrioOptions = preferences.statusTrioIconOptions
         self.statusTrioIconOptions = initialTrioOptions
@@ -423,7 +432,14 @@ final class AppState {
     }
 
     /// 窗口预览与 ⌥Tab 切换：与主开关、各自功能开关及辅助功能权限共同控制。
+    private func applyPreviewCustomization() {
+        dockPreviewController.customization = previewCustomization
+        altTabSwitcherController.customization = previewCustomization
+        WindowPreviewLayout.cardWidth = previewCustomization.thumbnailSize.cardWidth
+    }
+
     private func syncWindowPreviewFeatures() {
+        applyPreviewCustomization()
         guard !isTestEnvironment else { return }
         let available = isEnabled && hasAccessibilityPermission
         dockPreviewController.isEnabled = available && dockPreviewEnabled
