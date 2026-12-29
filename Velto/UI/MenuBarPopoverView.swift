@@ -14,6 +14,8 @@ struct MenuBarPopoverView: View {
     @Bindable var appState: AppState
     @Environment(\.openWindow) private var openWindow
     @State private var dismissTask: Task<Void, Never>?
+    /// 面板自己的窗口引用：自动关闭只关它，避免误关刚打开的设置窗口。
+    @State private var popoverWindow: NSWindow?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -45,12 +47,15 @@ struct MenuBarPopoverView: View {
                 dismissTask = Task {
                     try? await Task.sleep(for: .milliseconds(700))
                     guard !Task.isCancelled else { return }
-                    NSApplication.shared.keyWindow?.close()
+                    popoverWindow?.close()
                 }
             }
         }
         .onAppear {
             appState.refreshPermissionStatus()
+            DispatchQueue.main.async {
+                popoverWindow = NSApplication.shared.keyWindow
+            }
         }
         .onDisappear {
             dismissTask?.cancel()

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.9 — 2026-12-29
+- Menu bar popover auto-dismiss now closes only its own window, not the Settings window opened from it
+- 菜单面板自动关闭只关自身，不再误关设置窗口
+
 ## v1.3.8 — 2026-12-29
 - Actually gate CG-window appending (the v1.3.7 change missed its target): PiP/helper windows no longer appear as blank duplicates
 - 真正关闭 CG 辅助窗追加（v1.3.7 修改未命中），画中画等不再以空白重复图出现
