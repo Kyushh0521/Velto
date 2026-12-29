@@ -370,22 +370,24 @@ struct MenuBarPopoverView: View {
     }
 
     private func openSettingsWindow() {
-        closePopover()
         openWindow(id: VeltoApp.settingsWindowID)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        closePopover()
     }
 
     /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）。
-    /// 不能直接 close() 窗口：SwiftUI 的 MenuBarExtra 不会同步内部状态，
-    /// 状态栏图标会残留高亮背景。改为模拟点击状态栏按钮，由 SwiftUI 正常收起。
+    /// 先模拟点击状态栏按钮让 SwiftUI 正常收起（同步内部状态、清除图标高亮）；
+    /// 若它没有生效，再直接关窗口并手动清除高亮，保证面板绝不残留。
     private func closePopover() {
         dismissTask?.cancel()
         dismissTask = nil
-        guard popoverWindow?.isVisible == true else { return }
-        if let button = Self.statusItemButton() {
-            button.performClick(nil)
-        } else {
-            popoverWindow?.close()
+        guard let window = popoverWindow, window.isVisible else { return }
+        let button = Self.statusItemButton()
+        button?.performClick(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            guard window.isVisible else { return }
+            window.close()
+            button?.isHighlighted = false
         }
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.11 — 2026-12-30
+- Popover dismissal hardened: if toggling via the status item button does not close it, force-close the window and clear the icon highlight, so Settings and the popover never coexist
+- 面板关闭兜底：状态栏按钮收起失效时强制关窗并清除图标高亮，设置窗口与面板不再同时存在
+
 ## v1.4.10 — 2026-12-30
 - Thumbnails use a fixed frame with the window image scaled to fit entirely inside (never cropped), replacing the dynamic-height approach
 - 缩略图改为固定外框，窗口画面自适应缩放完整显示，不再裁切
