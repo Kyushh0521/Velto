@@ -35,17 +35,17 @@ struct ReleaseUpdaterTests {
           "tag_name": "v1.0.2",
           "name": "Velto v1.0.2",
           "body": "新增一键更新与界面优化",
-          "html_url": "https://github.com/qingtengCHINA/ClickAgain/releases/tag/v1.0.2",
+          "html_url": "https://github.com/Kyushh0521/Velto/releases/tag/v1.0.2",
           "published_at": "2026-12-03T14:00:00Z",
           "assets": [
             {
               "name": "checksums.txt",
-              "browser_download_url": "https://github.com/qingtengCHINA/ClickAgain/releases/download/v1.0.2/checksums.txt",
+              "browser_download_url": "https://github.com/Kyushh0521/Velto/releases/download/v1.0.2/checksums.txt",
               "size": 128
             },
             {
               "name": "Velto-1.0.2.dmg",
-              "browser_download_url": "https://github.com/qingtengCHINA/ClickAgain/releases/download/v1.0.2/ClickAgain-1.0.2.dmg",
+              "browser_download_url": "https://github.com/Kyushh0521/Velto/releases/download/v1.0.2/Velto-1.0.2.dmg",
               "size": 2400000
             }
           ]
