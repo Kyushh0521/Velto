@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.3 — 2026-12-29
+- Phantom helper windows (e.g. Nagram media viewer that was never opened) filtered via CGS space lookup, the same approach DockDoor/AltTab use: windows belonging to no Space are hidden helpers
+- 用 CGS Space 查询过滤幻影辅助窗（参考 DockDoor/AltTab），无 Space 的窗口不再出现
+
 ## v1.4.2 — 2026-12-29
 - Switcher: blank helper windows from secondary processes of the same app (title = app name) are dropped when a real titled window exists
 - 切换器：同应用辅助进程的空白窗口（标题=应用名）在已有真实窗口时丢弃

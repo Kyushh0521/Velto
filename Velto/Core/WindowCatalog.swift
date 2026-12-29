@@ -280,6 +280,35 @@ final class WindowCatalog {
         return (entries, onScreenIDs)
     }
 
+
+    // ------------------------------------------------------------------------
+    // 窗口所属 Space 查询：无 Space 的窗口是隐藏辅助窗（如媒体查看器），
+    // 参考 DockDoor/AltTab 用 CGSCopySpacesForWindows 过滤。
+    // ------------------------------------------------------------------------
+
+    private typealias CGSMainConnectionIDFunc = @convention(c) () -> Int32
+    private typealias CGSCopySpacesForWindowsFunc = @convention(c) (Int32, Int32, CFArray) -> CFArray?
+
+    nonisolated static func windowIDsWithSpace(_ ids: [CGWindowID]) -> Set<CGWindowID>? {
+        guard !ids.isEmpty,
+              let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+              let mainSym = dlsym(handle, "CGSMainConnectionID"),
+              let copySym = dlsym(handle, "CGSCopySpacesForWindows") else {
+            return nil
+        }
+        let mainConnection = unsafeBitCast(mainSym, to: CGSMainConnectionIDFunc.self)
+        let copySpaces = unsafeBitCast(copySym, to: CGSCopySpacesForWindowsFunc.self)
+        let cid = mainConnection()
+        var result: Set<CGWindowID> = []
+        for id in ids {
+            // 7 = all spaces mask used by DockDoor/AltTab
+            if let spaces = copySpaces(cid, 7, [id] as CFArray) as? [Any], !spaces.isEmpty {
+                result.insert(id)
+            }
+        }
+        return result
+    }
+
     /// 当前空间存在可见普通窗口的进程集合（单次扫描，供批量最小化复用）。
     nonisolated static func pidsWithVisibleWindowOnCurrentSpace() -> Set<pid_t> {
         guard let windowList = CGWindowListCopyWindowInfo(
@@ -435,6 +464,15 @@ final class WindowCatalog {
                 zOrder: entry.zOrder,
                 axWindow: nil
             ))
+        }
+        // 过滤无 Space 的隐藏辅助窗（媒体查看器等未打开却存在的窗口）；
+        // 最小化窗口保留（其 Space 查询可能为空）。
+        let cgIDs = result.compactMap(\.cgWindowID)
+        if let withSpace = windowIDsWithSpace(cgIDs) {
+            result.removeAll { window in
+                guard let id = window.cgWindowID, !window.isMinimized else { return false }
+                return !withSpace.contains(id)
+            }
         }
         return sortedForSwitcher(result)
     }
