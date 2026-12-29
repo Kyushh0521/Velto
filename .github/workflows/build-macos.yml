@@ -16,24 +16,36 @@ jobs:
 
       - name: Build (Release)
         run: |
-          xcodebuild \
+          set -o pipefail
+          if ! xcodebuild \
             -project ClickAgain.xcodeproj \
             -scheme ClickAgain \
             -configuration Release \
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee build.log; then
+            grep -E 'error:' build.log | head -60 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+            exit 1
+          fi
 
       - name: Test
         run: |
-          xcodebuild \
+          set -o pipefail
+          if ! xcodebuild \
             -project ClickAgain.xcodeproj \
             -scheme ClickAgain \
             -configuration Debug \
             -derivedDataPath DerivedData \
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO \
-            test
+            test 2>&1 | tee test.log; then
+            grep -E 'error:|failed' test.log | head -60 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+            exit 1
+          fi
 
       - name: Package app
         run: |
