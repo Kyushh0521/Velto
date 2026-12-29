@@ -263,10 +263,11 @@ final class WindowCatalog {
             guard let windowID = info[kCGWindowNumber as String] as? CGWindowID,
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t,
                   (info[kCGWindowLayer as String] as? Int ?? -1) == 0,
-                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0.01,
+                  // 成熟开源切换器的通用过滤：alpha 与最小尺寸挡掉 1x1/32x32 辅助窗
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0.05,
                   let boundsDict = info[kCGWindowBounds as String] as? [String: Any],
                   let frame = CGRect(dictionaryRepresentation: boundsDict as CFDictionary),
-                  frame.width > 40, frame.height > 40 else {
+                  frame.width >= 60, frame.height >= 40 else {
                 continue
             }
             entries.append(CGWindowEntry(

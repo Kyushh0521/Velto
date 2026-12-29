@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.4 — 2026-12-29
+- Window enumeration filters aligned with mature open-source switchers (layer 0, alpha > 0.05, minimum 60x40 size, CGS space check)
+- 窗口枚举过滤与成熟开源切换器对齐
+
 ## v1.4.3 — 2026-12-29
 - Phantom helper windows (e.g. Nagram media viewer that was never opened) filtered via CGS space lookup, the same approach DockDoor/AltTab use: windows belonging to no Space are hidden helpers
 - 用 CGS Space 查询过滤幻影辅助窗（参考 DockDoor/AltTab），无 Space 的窗口不再出现
