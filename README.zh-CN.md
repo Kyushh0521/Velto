@@ -53,7 +53,7 @@ Velto 是一款 macOS 菜单栏工具，把 Windows 任务栏和 Alt+Tab 的窗�
 
 ## 设置
 
-点击菜单栏图标打开设置：Dock 预览与 ⌥Tab 切换开关、点击最小化行为（最小化/隐藏）、中键操作、全部最小化快捷键、排除应用列表、菜单栏图标样式、登录时自动启动、更新检查。
+点击菜单栏图标打开设置：Dock 预览与 ⌥Tab 切换开关、点击最小化行为（最小化/隐藏）、中键操作、全部最小化快捷键、排除应用列表、菜单栏图标样式（默认与应用图标同造型的双窗图标，或 Status Trio 预设）、登录时自动启动、更新检查。
 
 ## 权限
 
@@ -108,6 +108,10 @@ xcodebuild -project Velto.xcodeproj -scheme Velto -destination 'platform=macOS' 
 ```
 
 每次推送到 `main`，GitHub Actions 都会在 macOS runner 上自动编译、运行单元测试并打包 `Velto.app` 产物。
+
+## 更新日志
+
+见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 致谢与许可
 
