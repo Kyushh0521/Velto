@@ -1,6 +1,6 @@
 // [INPUT]: 依赖 SwiftUI、AppKit、App/AppState、Core/ReleaseUpdater 与 StudioAttributionView
 // [OUTPUT]: 提供精简克制的苹果风格菜单栏弹出面板 MenuBarPopoverView（总开关、双模式选择卡片、按需权限/更新横幅、支持作者 GitHub Star 入口与偏好设置/退出）
-// [POS]: UI 模块的主交互入口，由 VeltoApp 的 MenuBarExtra 呈现
+// [POS]: UI 模块的主交互入口，由 AppLifecycleDelegate 的自有状态栏面板呈现
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import AppKit
@@ -12,10 +12,11 @@ import SwiftUI
 
 struct MenuBarPopoverView: View {
     @Bindable var appState: AppState
-    @Environment(\.openWindow) private var openWindow
+    /// 关闭面板（由状态栏控制器同步熄灭图标高亮）。
+    var onClose: () -> Void = {}
+    /// 打开完整设置窗口（控制器先关闭面板再呈现设置）。
+    var onOpenSettings: () -> Void = {}
     @State private var dismissTask: Task<Void, Never>?
-    /// 面板自己的窗口引用：自动关闭只关它，避免误关刚打开的设置窗口。
-    @State private var popoverWindow: NSWindow?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -35,15 +36,11 @@ struct MenuBarPopoverView: View {
         }
         .padding(12)
         .frame(width: 288)
-        .background(.regularMaterial)
-        // 每次呈现都重新拿到面板真实所在的窗口，避免引用到已关闭的旧窗口。
-        .background(PopoverWindowAccessor { window in
-            if popoverWindow !== window {
-                popoverWindow = window
-                window.backgroundColor = .windowBackgroundColor
-                window.isOpaque = true
-            }
-        })
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+        )
         .onHover { hovering in
             if hovering {
                 // 鼠标聚焦于菜单窗口：取消关闭，保持显示。
@@ -372,76 +369,18 @@ struct MenuBarPopoverView: View {
     }
 
     private func openSettingsWindow() {
-        openWindow(id: VeltoApp.settingsWindowID)
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        closePopover()
+        dismissTask?.cancel()
+        dismissTask = nil
+        onOpenSettings()
     }
 
     /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）；
     /// 鼠标移开不聚焦时由 onHover 在 300ms 后调用同一关闭路径。
-    /// 直接关面板窗口（v1.4.7 已验证有效）；不要模拟点击状态栏按钮——
-    /// performClick 会让 SwiftUI 重新呈现面板，导致面板不消失（v1.4.9 回归）。
-    /// 关窗后手动清除状态栏图标高亮，避免残留毛玻璃背景。
+    /// 实际关窗与图标高亮熄灭由状态栏控制器同步完成。
     private func closePopover() {
         dismissTask?.cancel()
         dismissTask = nil
-        let window = (popoverWindow?.isVisible == true) ? popoverWindow : Self.findPopoverWindow()
-        window?.close()
-        let button = Self.statusItemButton()
-        button?.isHighlighted = false
-        DispatchQueue.main.async {
-            button?.isHighlighted = false
-        }
-    }
-
-    /// 兜底定位当前可见的面板窗口：宽度与面板一致、非状态栏窗口、非设置窗口。
-    private static func findPopoverWindow() -> NSWindow? {
-        NSApp.windows.first { window in
-            window.isVisible
-                && !String(describing: type(of: window)).contains("StatusBar")
-                && abs(window.frame.width - 288) < 2
-        }
-    }
-
-    private static func statusItemButton() -> NSStatusBarButton? {
-        for window in NSApp.windows
-        where String(describing: type(of: window)).contains("StatusBar") {
-            if let button = findStatusButton(in: window.contentView) {
-                return button
-            }
-        }
-        return nil
-    }
-
-    private static func findStatusButton(in view: NSView?) -> NSStatusBarButton? {
-        guard let view else { return nil }
-        if let button = view as? NSStatusBarButton { return button }
-        for subview in view.subviews {
-            if let button = findStatusButton(in: subview) { return button }
-        }
-        return nil
-    }
-}
-
-// ============================================================================
-// 面板窗口定位：把 SwiftUI 内容实际所在的 NSWindow 回报出来
-// ============================================================================
-
-private struct PopoverWindowAccessor: NSViewRepresentable {
-    let onWindow: (NSWindow) -> Void
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { [weak view] in
-            if let window = view?.window { onWindow(window) }
-        }
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { [weak nsView] in
-            if let window = nsView?.window { onWindow(window) }
-        }
+        onClose()
     }
 }
 

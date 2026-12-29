@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.14 — 2026-12-30
+- Menu bar icon highlight fixed for good: replaced SwiftUI MenuBarExtra (no public dismissal API, highlight desynced after closing from code) with an owned NSStatusItem + custom panel, so the oval frosted highlight lights only while the panel is open and clears immediately on option click, mouse-leave (300ms), outside click, or Esc
+- 菜单栏图标高亮彻底修复：弃用 SwiftUI MenuBarExtra（无公开关闭 API，代码关窗后高亮脱节残留），改为自有 NSStatusItem + 自定义面板，椭圆毛玻璃高亮仅在面板打开时亮起，点击选项/移开 300ms/点击外部/Esc 后立刻熄灭
+
 ## v1.4.13 — 2026-12-30
 - Dock preview frames now match each window's own size: every window gets a frame scaled to its real aspect ratio, the panel's total width/height adapt to the sum of frame widths and the tallest frame, and each window image is centered in its frame (never cropped)
 - Dock 预览边框按每个窗口自身大小规划：各窗口按真实宽高比缩放成框，面板总宽为各框宽之和、总高由最高框决定，画面在各自框内居中显示（永不裁切）
