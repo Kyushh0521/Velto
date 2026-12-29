@@ -1,6 +1,6 @@
 // [INPUT]: 依赖 Foundation (UserDefaults)、Core/DockClickModels (MinimizeBehavior, ClickPolicyConfig)、Core/GlobalHotkeyCenter (GlobalHotkeyPreset)
-// [OUTPUT]: 提供用户偏好持久化模型 ExcludedAppEntry 与存储封装 PreferencesStore（开关、动作模式、回退隐藏、排除名单、中键新开窗口、菜单栏图标风格与全部最小化快捷键）
-// [POS]: Storage 模块的唯一持久化入口，由 AppState 读取并同步给 DockClickEngine、GlobalHotkeyCenter 与菜单栏图标渲染器
+// [OUTPUT]: 提供用户偏好持久化模型 ExcludedAppEntry 与存储封装 PreferencesStore（开关、动作模式、回退隐藏、排除名单、中键新开窗口与全部最小化快捷键）
+// [POS]: Storage 模块的唯一持久化入口，由 AppState 读取并同步给 DockClickEngine 与 GlobalHotkeyCenter
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import Foundation
@@ -129,9 +129,6 @@ final class PreferencesStore {
         get { defaults.bool(forKey: Key.middleClickNewWindowEnabled) }
         set { defaults.set(newValue, forKey: Key.middleClickNewWindowEnabled) }
     }
-
-    /// 菜单栏常驻图标风格（默认使用 Velto 经典图标，可切换为 iPhone Duo 融合信号图标）。
-
 
     /// Dock 悬停实时窗口预览开关（默认开启；无屏幕录制权限时降级为图标+标题）。
     var dockPreviewEnabled: Bool {

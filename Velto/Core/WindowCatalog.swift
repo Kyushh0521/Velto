@@ -172,11 +172,11 @@ final class WindowCatalog {
         let axWindow = window.axWindow?.element ?? Self.matchAXWindow(for: window)
         if let axWindow {
             if window.isMinimized
-                || (Self.copyBoolAttribute(kAXMinimizedAttribute, from: axWindow) ?? false) {
-                Self.setBoolAttribute(kAXMinimizedAttribute, on: axWindow, to: false)
+                || (WindowAccessBridge.copyBoolAttribute(kAXMinimizedAttribute, from: axWindow) ?? false) {
+                WindowAccessBridge.setBoolAttribute(kAXMinimizedAttribute, on: axWindow, to: false)
             }
-            Self.setBoolAttribute(kAXMainAttribute, on: axWindow, to: true)
-            Self.setBoolAttribute(kAXFocusedAttribute, on: axWindow, to: true)
+            WindowAccessBridge.setBoolAttribute(kAXMainAttribute, on: axWindow, to: true)
+            WindowAccessBridge.setBoolAttribute(kAXFocusedAttribute, on: axWindow, to: true)
             AXUIElementPerformAction(axWindow, kAXRaiseAction as CFString)
         }
         app.activate(options: [.activateAllWindows])
@@ -189,7 +189,7 @@ final class WindowCatalog {
         var best: AXUIElement?
         var bestScore = Double.greatestFiniteMagnitude
         for candidate in candidates {
-            let title = copyStringAttribute(kAXTitleAttribute, from: candidate) ?? ""
+            let title = WindowAccessBridge.copyStringAttribute(kAXTitleAttribute, from: candidate) ?? ""
             let frame = axFrame(of: candidate) ?? .zero
             var score = frameDistance(frame, window.frame)
             if !window.title.isEmpty, window.title == title {
@@ -213,13 +213,13 @@ final class WindowCatalog {
 
     func minimize(_ window: WindowDescriptor) {
         guard let axWindow = window.axWindow?.element else { return }
-        Self.setBoolAttribute(kAXMinimizedAttribute, on: axWindow, to: true)
+        WindowAccessBridge.setBoolAttribute(kAXMinimizedAttribute, on: axWindow, to: true)
     }
 
     func toggleFullScreen(_ window: WindowDescriptor) {
         guard let axWindow = window.axWindow?.element else { return }
-        let current = Self.copyBoolAttribute("AXFullScreen", from: axWindow) ?? false
-        Self.setBoolAttribute("AXFullScreen", on: axWindow, to: !current)
+        let current = WindowAccessBridge.copyBoolAttribute("AXFullScreen", from: axWindow) ?? false
+        WindowAccessBridge.setBoolAttribute("AXFullScreen", on: axWindow, to: !current)
     }
 
     func quitApplication(of window: WindowDescriptor) {
@@ -382,12 +382,12 @@ final class WindowCatalog {
         result.reserveCapacity(axWindows.count)
 
         for (index, axWindow) in axWindows.enumerated() {
-            let subrole = copyStringAttribute(kAXSubroleAttribute, from: axWindow)
+            let subrole = WindowAccessBridge.copyStringAttribute(kAXSubroleAttribute, from: axWindow)
             guard subrole == kAXStandardWindowSubrole || subrole == kAXDialogSubrole else {
                 continue
             }
-            let title = copyStringAttribute(kAXTitleAttribute, from: axWindow) ?? ""
-            let isMinimized = copyBoolAttribute(kAXMinimizedAttribute, from: axWindow) ?? false
+            let title = WindowAccessBridge.copyStringAttribute(kAXTitleAttribute, from: axWindow) ?? ""
+            let isMinimized = WindowAccessBridge.copyBoolAttribute(kAXMinimizedAttribute, from: axWindow) ?? false
             let frame = axFrame(of: axWindow) ?? .zero
 
             // 以标题相等为强信号、矩形距离为弱信号，为 AX 窗口匹配 CGWindowID（截图必需）。
@@ -545,24 +545,8 @@ final class WindowCatalog {
     }
 
     // ------------------------------------------------------------------------
-    // AX 属性原语
+    // AX 属性原语（字符串/布尔读写共用 WindowAccessBridge）
     // ------------------------------------------------------------------------
-
-    private nonisolated static func copyStringAttribute(_ attribute: String, from element: AXUIElement) -> String? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else {
-            return nil
-        }
-        return value as? String
-    }
-
-    private nonisolated static func copyBoolAttribute(_ attribute: String, from element: AXUIElement) -> Bool? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else {
-            return nil
-        }
-        return (value as? NSNumber)?.boolValue
-    }
 
     private nonisolated static func copyElementAttribute(_ attribute: String, from element: AXUIElement) -> AXUIElement? {
         var value: CFTypeRef?
@@ -573,16 +557,6 @@ final class WindowCatalog {
         return (value as! AXUIElement)
     }
 
-    private nonisolated static func setBoolAttribute(_ attribute: String, on element: AXUIElement, to value: Bool) {
-        var isSettable = DarwinBoolean(false)
-        guard AXUIElementIsAttributeSettable(element, attribute as CFString, &isSettable) == .success,
-              isSettable.boolValue else {
-            return
-        }
-        AXUIElementSetAttributeValue(
-            element, attribute as CFString, value ? kCFBooleanTrue : kCFBooleanFalse
-        )
-    }
 }
 
 // ============================================================================

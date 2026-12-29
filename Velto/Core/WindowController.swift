@@ -145,7 +145,7 @@ enum NewWindowMenuMatcher {
 // AX/CG 桥接工具：仅含不可变常量与无共享状态的纯 IPC 函数，可从并发任务安全调用
 // ============================================================================
 
-private enum WindowAccessBridge {
+enum WindowAccessBridge {
     static let fullScreenAttribute = "AXFullScreen"
 
     static let minimizableSubroles: Set<String> = [
@@ -270,6 +270,7 @@ private enum WindowAccessBridge {
     }
 
     /// 在确认属性可写后写入布尔属性值，返回是否写入成功。
+    @discardableResult
     static func setBoolAttribute(_ attribute: String, on element: AXUIElement, to value: Bool) -> Bool {
         var isSettable = DarwinBoolean(false)
         let settableStatus = AXUIElementIsAttributeSettable(

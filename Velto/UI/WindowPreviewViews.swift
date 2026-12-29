@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 SwiftUI、AppKit (NSImage) 与 Core/WindowCatalog (WindowDescriptor)
-// [OUTPUT]: 提供窗口缩略图卡片、Dock 悬停预览条、Alt+Tab 切换器视图，以及可单测的布局/选择/过滤纯逻辑
+// [OUTPUT]: 提供窗口缩略图卡片、Dock 悬停预览条、Alt+Tab 切换器视图，以及可单测的布局/选择纯逻辑
 // [POS]: UI 模块的窗口预览界面层，由 DockPreviewController 与 AltTabSwitcherController 以 NSPanel 承载
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
@@ -7,7 +7,7 @@ import AppKit
 import SwiftUI
 
 // ============================================================================
-// 纯逻辑：布局尺寸、切换选择、搜索过滤、Dock 方位判定（零副作用，支持单元测试）
+// 纯逻辑：布局尺寸、切换选择、Dock 方位判定（零副作用，支持单元测试）
 // ============================================================================
 
 enum DockEdge: Sendable, Equatable {
@@ -123,10 +123,8 @@ final class WindowSwitcherModel {
     var thumbnails: [CGWindowID: CGImage] = [:]
     var selectedIndex: Int = 0
 
-    var visibleWindows: [WindowDescriptor] { windows }
-
     var selectedWindow: WindowDescriptor? {
-        let visible = visibleWindows
+        let visible = windows
         guard visible.indices.contains(selectedIndex) else { return visible.first }
         return visible[selectedIndex]
     }
@@ -349,13 +347,13 @@ struct WindowSwitcherView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(L10n.t("\(model.visibleWindows.count) windows", "\(model.visibleWindows.count) 个窗口"))
+                Text(L10n.t("\(model.windows.count) windows", "\(model.windows.count) 个窗口"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .frame(height: WindowPreviewLayout.headerHeight - 8)
 
-            if model.visibleWindows.isEmpty {
+            if model.windows.isEmpty {
                 Text(L10n.t("No windows", "没有窗口"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -370,7 +368,7 @@ struct WindowSwitcherView: View {
                         )],
                         spacing: WindowPreviewLayout.cardSpacing
                     ) {
-                        ForEach(Array(model.visibleWindows.enumerated()), id: \.element.id) { index, window in
+                        ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
                             WindowThumbnailCard(
                                 window: window,
                                 thumbnail: window.cgWindowID.flatMap { model.thumbnails[$0] },

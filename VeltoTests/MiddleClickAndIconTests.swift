@@ -1,6 +1,6 @@
 // [INPUT]: 依赖 Testing 框架、ApplicationServices、CoreGraphics 与 @testable import Velto 核心模块
-// [OUTPUT]: 验证鼠标中键新开窗口策略、菜单栏“新建窗口”匹配器、Status Trio 信号/音量映射与渲染器及新增偏好持久化
-// [POS]: VeltoTests 模块的新增功能测试集（覆盖中键新开窗口与 iPhone Duo 状态栏图标）
+// [OUTPUT]: 验证鼠标中键新开窗口策略、菜单栏“新建窗口”匹配器及新增偏好持久化
+// [POS]: VeltoTests 模块的新增功能测试集（覆盖中键新开窗口）
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import ApplicationServices

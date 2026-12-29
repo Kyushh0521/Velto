@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 XCTest 与 Velto 主模块的 WindowPreviewLayout、SwitcherSelection、WindowCatalog 纯逻辑
-// [OUTPUT]: 验证预览布局尺寸、Dock 方位判定、切换器选择循环/初始下标/搜索过滤与 AX-CG 窗口匹配
+// [OUTPUT]: 验证预览布局尺寸、Dock 方位判定、切换器选择循环/初始下标与 AX-CG 窗口匹配
 // [POS]: VeltoTests 的窗口预览逻辑测试集
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 

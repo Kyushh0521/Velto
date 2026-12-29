@@ -68,18 +68,14 @@ struct GitHubRelease: Codable, Sendable, Equatable {
     }
 
     let tagName: String
-    let name: String?
     let body: String?
     let htmlURL: URL
-    let publishedAt: Date?
     let assets: [Asset]
 
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
-        case name
         case body
         case htmlURL = "html_url"
-        case publishedAt = "published_at"
         case assets
     }
 
@@ -100,7 +96,6 @@ struct GitHubRelease: Codable, Sendable, Equatable {
 struct ReleaseUpdateInfo: Sendable, Equatable {
     let version: SemanticVersion
     let tagName: String
-    let title: String
     let releaseNotes: String
     let releasePageURL: URL
     let dmgDownloadURL: URL?
@@ -121,15 +116,6 @@ enum UpdateStatus: Sendable, Equatable {
     case downloading(progress: Double, targetVersion: String)
     case installing(targetVersion: String)
     case failed(String)
-
-    var isBusy: Bool {
-        switch self {
-        case .checking, .downloading, .installing:
-            true
-        default:
-            false
-        }
-    }
 
     var availableUpdate: ReleaseUpdateInfo? {
         if case .updateAvailable(let info) = self {
@@ -205,9 +191,7 @@ final class ReleaseUpdater {
     // ------------------------------------------------------------------------
 
     static func decodeRelease(from data: Data) throws -> GitHubRelease {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(GitHubRelease.self, from: data)
+        try JSONDecoder().decode(GitHubRelease.self, from: data)
     }
 
     static func evaluate(
@@ -225,9 +209,6 @@ final class ReleaseUpdater {
         return ReleaseUpdateInfo(
             version: remoteVersion,
             tagName: release.tagName,
-            title: release.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-                ? release.name!
-                : "Velto \(release.tagName)",
             releaseNotes: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             releasePageURL: release.htmlURL,
             dmgDownloadURL: dmgAsset?.browserDownloadURL,

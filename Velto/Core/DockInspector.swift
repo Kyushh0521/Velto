@@ -108,9 +108,9 @@ final class DockInspector {
         // 某些情况下命中点落在子元素上，尝试向上查找 AXDockItem 节点
         let targetElement = findDockItemAncestor(startingAt: element) ?? element
 
-        let subrole = copyStringAttribute(kAXSubroleAttribute, from: targetElement)
-        let title = copyStringAttribute(kAXTitleAttribute, from: targetElement)
-        let isRunning = copyBoolAttribute(Self.isApplicationRunningAttribute, from: targetElement) ?? false
+        let subrole = WindowAccessBridge.copyStringAttribute(kAXSubroleAttribute, from: targetElement)
+        let title = WindowAccessBridge.copyStringAttribute(kAXTitleAttribute, from: targetElement)
+        let isRunning = WindowAccessBridge.copyBoolAttribute(Self.isApplicationRunningAttribute, from: targetElement) ?? false
         let url = copyURLAttribute(kAXURLAttribute, from: targetElement)
         let bundleID = url.flatMap { resolveBundleIdentifier(for: $0) }
 
@@ -128,7 +128,7 @@ final class DockInspector {
         var current: AXUIElement? = element
         for _ in 0..<4 {
             guard let node = current else { break }
-            if copyStringAttribute(kAXRoleAttribute, from: node) == "AXDockItem" {
+            if WindowAccessBridge.copyStringAttribute(kAXRoleAttribute, from: node) == "AXDockItem" {
                 return node
             }
             var parentRef: CFTypeRef?
@@ -180,22 +180,6 @@ final class DockInspector {
         return CGRect(origin: position, size: size)
     }
 
-    private func copyStringAttribute(_ attribute: String, from element: AXUIElement) -> String? {
-        var value: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
-        guard status == .success else { return nil }
-        return value as? String
-    }
-
-    private func copyBoolAttribute(_ attribute: String, from element: AXUIElement) -> Bool? {
-        var value: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
-        guard status == .success else { return nil }
-        if let number = value as? NSNumber {
-            return number.boolValue
-        }
-        return nil
-    }
 
     private func copyURLAttribute(_ attribute: String, from element: AXUIElement) -> URL? {
         var value: CFTypeRef?

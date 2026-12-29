@@ -833,7 +833,7 @@ final class AltTabSwitcherController {
         }
         model.selectedIndex = SwitcherSelection.moved(
             current: model.selectedIndex,
-            count: model.visibleWindows.count,
+            count: model.windows.count,
             reverse: reverse
         )
     }
@@ -878,7 +878,7 @@ final class AltTabSwitcherController {
         let screen = ScreenCoordinateConverter.screen(containingCocoaPoint: NSEvent.mouseLocation)
         let visible = screen.visibleFrame
         let size = WindowPreviewLayout.switcherPanelSize(
-            windowCount: max(model.visibleWindows.count, 1),
+            windowCount: max(model.windows.count, 1),
             maxSize: CGSize(width: visible.width - 32, height: visible.height - 32)
         )
         let origin = CGPoint(

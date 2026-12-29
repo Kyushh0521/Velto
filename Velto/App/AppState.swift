@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 Observation、AppKit、Core 模块（引擎、权限、ReleaseUpdater、GlobalHotkeyCenter）、Storage/PreferencesStore、App/LaunchAtLoginManager
-// [OUTPUT]: 提供全局可观察应用状态协调器 AppState，统一驱动菜单栏界面、设置窗口、底层监听引擎、中键新开窗口、iPhone Duo 状态栏图标、全部最小化热键与在线更新流程
+// [OUTPUT]: 提供全局可观察应用状态协调器 AppState，统一驱动菜单栏界面、设置窗口、底层监听引擎、中键新开窗口、全部最小化热键与在线更新流程
 // [POS]: App 模块的状态中枢，连接 SwiftUI 视图层、Dock 事件引擎、硬件状态监听器、全局热键与 GitHub Release 更新服务
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
