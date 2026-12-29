@@ -1,5 +1,7 @@
 <p align="right"><strong>简体中文</strong> | <a href="README.md">English</a></p>
 
+<p align="center"><img src="Velto/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256@1x.png" width="128" alt="Velto 图标"></p>
+
 <h1 align="center">Velto</h1>
 
 <p align="center">
@@ -13,6 +15,8 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
+  <a href="https://github.com/Kyushh0521/Velto/releases/latest"><img src="https://img.shields.io/github/v/release/Kyushh0521/Velto" alt="最新版本"></a>
+  <a href="https://github.com/Kyushh0521/Velto/releases"><img src="https://img.shields.io/github/downloads/Kyushh0521/Velto/total" alt="下载量"></a>
 </p>
 
 Velto 是一款 macOS 菜单栏工具，把 Windows 任务栏和 Alt+Tab 的窗口管理体验带到 Dock 上：悬停任意应用图标即可实时预览它的全部窗口，点击缩略图直达指定窗口；按住 ⌥Tab 可以在所有窗口之间快速切换。原有的「点击 Dock 图标最小化 / 还原窗口」行为也完整保留。
@@ -35,6 +39,22 @@ Velto 是一款 macOS 菜单栏工具，把 Windows 任务栏和 Alt+Tab 的窗�
 - 中键 Dock 图标打开新窗口；可设置全局快捷键一键最小化全部
 - 排除应用名单、开机自启、菜单栏图标样式、GitHub 更新检查
 
+## 快捷操作
+
+| 操作 | 方式 |
+| --- | --- |
+| 预览某应用的窗口 | 悬停它的 Dock 图标 |
+| 跳转到特定窗口 | 点击预览中的缩略图 |
+| 全窗口循环切换 | 按住 ⌥ 点按 Tab（⇧ 反向，松开 ⌥ 确认，Esc 取消） |
+| 筛选切换列表 | ⌥Tab 打开时直接打字 |
+| 只切当前应用的窗口 | ⌥` |
+| 最小化 / 还原应用 | 点击它的 Dock 图标 |
+| 新建窗口 | 中键点击它的 Dock 图标 |
+
+## 设置
+
+点击菜单栏图标打开设置：Dock 预览与 ⌥Tab 切换开关、点击最小化行为（最小化/隐藏）、中键操作、全部最小化快捷键、排除应用列表、菜单栏图标样式、登录时自动启动、更新检查。
+
 ## 权限
 
 | 权限 | 用途 | 必需 |
@@ -52,6 +72,23 @@ Velto 不收集、不上传任何数据；窗口画面只在本机内存中用�
 > `xattr -dr com.apple.quarantine /Applications/Velto.app`
 
 首次运行后，在「系统设置 → 隐私与安全性 → 辅助功能」中勾选 Velto；实时缩略图还需在「屏幕录制」中勾选 Velto（可在 Velto 设置页内一键跳转）。
+
+## 常见问题
+
+**悬停没有预览面板？**
+确认已授予辅助功能权限，且设置里 Dock 预览已启用；预览只对正在运行且有窗口的应用显示。
+
+**缩略图只有图标和标题？**
+缺少屏幕录制权限。在「系统设置 → 隐私与安全性 → 屏幕录制」中勾选 Velto 后重新启动应用。
+
+**⌥Tab 没反应？**
+确认设置里切换器已启用、辅助功能权限已授予。注意是 ⌥Tab 不是 ⌘Tab，系统自带的应用切换器不受影响。
+
+**如何更新？**
+Velto 会检查 GitHub Releases 的新版本（见设置页），也可以从 [Releases](https://github.com/Kyushh0521/Velto/releases) 下载最新 `.dmg` 替换。
+
+**如何卸载？**
+从菜单栏图标退出 Velto，把 `Velto.app` 拖入废纸篓；如需彻底清理，再到系统设置里从辅助功能/屏幕录制列表中移除。
 
 ## 从源码构建
 

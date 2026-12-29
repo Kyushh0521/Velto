@@ -1,5 +1,7 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> | <strong>English</strong></p>
 
+<p align="center"><img src="Velto/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256@1x.png" width="128" alt="Velto icon"></p>
+
 <h1 align="center">Velto</h1>
 
 <p align="center">
@@ -13,6 +15,8 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
+  <a href="https://github.com/Kyushh0521/Velto/releases/latest"><img src="https://img.shields.io/github/v/release/Kyushh0521/Velto" alt="Latest release"></a>
+  <a href="https://github.com/Kyushh0521/Velto/releases"><img src="https://img.shields.io/github/downloads/Kyushh0521/Velto/total" alt="Downloads"></a>
 </p>
 
 Velto is a macOS menu bar utility that brings taskbar-style window management to the Dock: hover any app's Dock icon to preview all of its windows live and click a thumbnail to jump straight to that window; hold Option+Tab to cycle through every window. The original click-to-minimize/restore behavior is fully preserved.
@@ -35,6 +39,22 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 - Middle-click a Dock icon to open a new window; optional global hotkey to minimize everything
 - Excluded-apps list, launch at login, menu bar icon styles, GitHub update checks
 
+## Shortcuts
+
+| Action | How |
+| --- | --- |
+| Preview an app's windows | Hover its Dock icon |
+| Jump to a specific window | Click its thumbnail in the preview |
+| Cycle all windows | Hold Option, tap Tab (Shift reverses, release Option to confirm, Esc cancels) |
+| Filter the switcher | Type while Option+Tab is open |
+| Current app's windows only | Option+` |
+| Minimize / restore an app | Click its Dock icon |
+| New window | Middle-click its Dock icon |
+
+## Settings
+
+Click the menu bar icon to open settings: toggle Dock previews and the Option+Tab switcher, click-to-minimize behavior (minimize vs. hide), middle-click action, minimize-all hotkey, excluded apps, menu bar icon style, launch at login, and update checks.
+
 ## Permissions
 
 | Permission | Purpose | Required |
@@ -52,6 +72,23 @@ Download the latest `.dmg` (or `.zip`) from [Releases](https://github.com/Kyushh
 > `xattr -dr com.apple.quarantine /Applications/Velto.app`
 
 After first launch, enable Velto under System Settings → Privacy & Security → Accessibility; live thumbnails also need Screen Recording (Velto's settings page links straight there).
+
+## FAQ
+
+**The preview panel doesn't appear.**
+Check that Accessibility permission is granted, and that Dock previews are enabled in Velto's settings. Previews only show for running apps with windows.
+
+**Thumbnails show only an icon and title.**
+Screen Recording permission is missing. Grant it under System Settings → Privacy & Security → Screen Recording, then relaunch Velto.
+
+**Option+Tab does nothing.**
+Make sure the switcher is enabled in settings and Accessibility permission is granted. Note this is Option+Tab, not Command+Tab — macOS keeps its own app switcher.
+
+**How do I update?**
+Velto checks GitHub Releases for new versions (see its settings page), or download the latest `.dmg` from [Releases](https://github.com/Kyushh0521/Velto/releases) and replace the app.
+
+**How do I uninstall?**
+Quit Velto from its menu bar icon, drag `Velto.app` to the Trash, and remove it from the Accessibility / Screen Recording lists in System Settings if you like.
 
 ## Build from source
 
