@@ -119,7 +119,8 @@ final class DockInspector {
             bundleURL: url,
             resolvedBundleIdentifier: bundleID,
             isRunning: isRunning,
-            subrole: subrole
+            subrole: subrole,
+            frame: copyFrameAttribute(from: targetElement)
         )
     }
 
@@ -156,6 +157,27 @@ final class DockInspector {
         }
         bundleIdentifierCache[key] = bundleID
         return bundleID
+    }
+
+    /// 读取 Dock 图标的 AXPosition/AXSize，拼成 Quartz 全局坐标矩形。
+    private func copyFrameAttribute(from element: AXUIElement) -> CGRect? {
+        var positionRef: CFTypeRef?
+        var sizeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &positionRef) == .success,
+              AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeRef) == .success,
+              let positionRef, let sizeRef,
+              CFGetTypeID(positionRef) == AXValueGetTypeID(),
+              CFGetTypeID(sizeRef) == AXValueGetTypeID() else {
+            return nil
+        }
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        guard AXValueGetValue(positionRef as! AXValue, .cgPoint, &position),
+              AXValueGetValue(sizeRef as! AXValue, .cgSize, &size),
+              size.width > 0, size.height > 0 else {
+            return nil
+        }
+        return CGRect(origin: position, size: size)
     }
 
     private func copyStringAttribute(_ attribute: String, from element: AXUIElement) -> String? {

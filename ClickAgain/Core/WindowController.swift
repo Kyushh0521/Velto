@@ -475,11 +475,15 @@ final class WindowController {
             let windows: [WindowAccessBridge.WindowBox]
         }
 
+        // 性能优化：一次 CGWindowList 扫描得到全部有可见窗口的进程，
+        // 替代此前每个应用各自全量扫描窗口列表的 O(应用数 × 窗口数) 开销。
+        let visiblePIDs = WindowCatalog.pidsWithVisibleWindowOnCurrentSpace()
+
         // 跨应用并发处理：每个应用内部再并发写入其全部窗口
         let outcomes = await withTaskGroup(of: AppOutcome?.self) { group in
             for target in targets {
                 group.addTask {
-                    guard WindowAccessBridge.hasVisibleWindowOnCurrentSpace(for: target.pid) else {
+                    guard visiblePIDs.contains(target.pid) else {
                         return nil
                     }
                     guard let windows = WindowAccessBridge.axWindows(ofApplication: target.pid) else {

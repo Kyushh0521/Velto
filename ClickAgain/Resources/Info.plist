@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSAccessibilityUsageDescription</key>
 	<string>ClickAgain 需要辅助功能权限来识别程序坞（Dock）图标点击，并最小化或隐藏当前活跃应用的窗口。</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>ClickAgain 需要屏幕录制权限来在 Dock 悬停预览与 ⌥Tab 切换器中显示窗口的实时画面。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 QingTengStudio. All rights reserved.</string>
 </dict>

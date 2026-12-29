@@ -49,6 +49,8 @@ struct DockItemInfo: Sendable, Equatable {
     let resolvedBundleIdentifier: String?
     let isRunning: Bool
     let subrole: String?
+    /// 图标在 Quartz 全局坐标系中的矩形（悬停预览定位用），未知时为 nil。
+    var frame: CGRect? = nil
 
     /// 仅匹配 Dock 中的应用程序图标（排除废纸篓、文件夹、最小化窗口缩略图等）。
     var isApplicationDockItem: Bool {
@@ -104,6 +106,8 @@ struct ClickPolicyConfig: Sendable, Equatable {
     var cooldownInterval: TimeInterval
     var fallbackToHideWhenUnminimizable: Bool
     var middleClickNewWindowEnabled: Bool
+    /// 悬停 Dock 图标时显示实时窗口预览（需要引擎转发 mouseMoved 事件）。
+    var dockPreviewEnabled: Bool
 
     static let `default` = ClickPolicyConfig(
         isEnabled: true,
@@ -113,7 +117,8 @@ struct ClickPolicyConfig: Sendable, Equatable {
         maxClickDuration: 0.45,
         cooldownInterval: 0.30,
         fallbackToHideWhenUnminimizable: true,
-        middleClickNewWindowEnabled: false
+        middleClickNewWindowEnabled: false,
+        dockPreviewEnabled: true
     )
 }
 

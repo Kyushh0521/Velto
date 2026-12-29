@@ -25,6 +25,10 @@ final class AppState {
     private let updater: ReleaseUpdater
     private let hotkeyCenter: GlobalHotkeyCenter
     private let statusTrioMonitor: StatusTrioMonitor
+    private let windowCatalog: WindowCatalog
+    private let thumbnailService: WindowThumbnailService
+    private let dockPreviewController: DockPreviewController
+    private let altTabSwitcherController: AltTabSwitcherController
     private let isTestEnvironment: Bool
 
     private var permissionPollingTask: Task<Void, Never>?
@@ -55,6 +59,9 @@ final class AppState {
         didSet {
             preferences.excludedApps = excludedApps
             engine.config = preferences.makePolicyConfig()
+            altTabSwitcherController.updateExcludedBundleIdentifiers(
+                Set(excludedApps.map(\.bundleIdentifier))
+            )
         }
     }
 
@@ -78,6 +85,24 @@ final class AppState {
             engine.config = preferences.makePolicyConfig()
         }
     }
+
+    var dockPreviewEnabled: Bool {
+        didSet {
+            preferences.dockPreviewEnabled = dockPreviewEnabled
+            engine.config = preferences.makePolicyConfig()
+            syncWindowPreviewFeatures()
+        }
+    }
+
+    var altTabSwitcherEnabled: Bool {
+        didSet {
+            preferences.altTabSwitcherEnabled = altTabSwitcherEnabled
+            syncWindowPreviewFeatures()
+        }
+    }
+
+    /// 是否已获得屏幕录制权限（实时预览画面与窗口标题需要）。
+    private(set) var hasScreenCapturePermission: Bool = false
 
     var menuBarIconStyle: MenuBarIconStyle {
         didSet {
@@ -124,6 +149,8 @@ final class AppState {
         self.minimizeAllHotkeyEnabled = preferences.minimizeAllHotkeyEnabled
         self.minimizeAllHotkeyPreset = preferences.minimizeAllHotkeyPreset
         self.middleClickNewWindowEnabled = preferences.middleClickNewWindowEnabled
+        self.dockPreviewEnabled = preferences.dockPreviewEnabled
+        self.altTabSwitcherEnabled = preferences.altTabSwitcherEnabled
         self.menuBarIconStyle = preferences.menuBarIconStyle
         let initialTrioOptions = preferences.statusTrioIconOptions
         self.statusTrioIconOptions = initialTrioOptions
@@ -142,6 +169,15 @@ final class AppState {
 
         self.hotkeyCenter = GlobalHotkeyCenter()
         self.statusTrioMonitor = StatusTrioMonitor()
+        self.windowCatalog = WindowCatalog()
+        self.thumbnailService = WindowThumbnailService()
+        self.dockPreviewController = DockPreviewController(
+            catalog: windowCatalog, thumbnailService: thumbnailService
+        )
+        self.altTabSwitcherController = AltTabSwitcherController(
+            catalog: windowCatalog, thumbnailService: thumbnailService
+        )
+        self.hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
 
         self.engine.onStatusChange = { [weak self] newStatus in
             self?.engineStatus = newStatus
@@ -154,6 +190,16 @@ final class AppState {
             self?.engine.performMinimizeAll()
         }
 
+        self.engine.onDockHover = { [weak self] item, location in
+            self?.dockPreviewController.dockHover(item: item, location: location)
+        }
+        self.engine.onMouseMoved = { [weak self] location in
+            self?.dockPreviewController.mouseMoved(location: location)
+        }
+        self.altTabSwitcherController.updateExcludedBundleIdentifiers(
+            Set(excludedApps.map(\.bundleIdentifier))
+        )
+
         self.statusTrioMonitor.onSnapshotChange = { [weak self] snapshot in
             guard let self else { return }
             self.statusTrioSnapshot = snapshot
@@ -162,6 +208,7 @@ final class AppState {
 
         if !isTestEnvironment {
             syncEngineWithCurrentState()
+            syncWindowPreviewFeatures()
             syncStatusTrioMonitor()
             if !hasAccessibilityPermission {
                 startPermissionPolling()
@@ -177,6 +224,7 @@ final class AppState {
     func refreshPermissionStatus() {
         let trusted = AccessibilityPermission.isTrusted
         hasAccessibilityPermission = trusted
+        hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
         launchAtLoginEnabled = launchAtLoginManager.isEnabled
 
         if trusted {
@@ -185,6 +233,19 @@ final class AppState {
             startPermissionPolling()
         }
         syncEngineWithCurrentState()
+        syncWindowPreviewFeatures()
+    }
+
+    /// 请求屏幕录制权限（实时预览画面需要）；拒绝后可在系统设置中开启。
+    func requestScreenCapturePermission() {
+        _ = thumbnailService.requestScreenCapturePermission()
+        hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
+    }
+
+    func openScreenCaptureSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func requestAccessibilityPermission() {
@@ -344,6 +405,7 @@ final class AppState {
     private func syncEngineWithCurrentState() {
         engine.config = preferences.makePolicyConfig()
         syncHotkeyRegistration()
+        syncWindowPreviewFeatures()
         guard !isTestEnvironment else { return }
 
         guard isEnabled else {
@@ -358,6 +420,15 @@ final class AppState {
         }
 
         engine.start()
+    }
+
+    /// 窗口预览与 ⌥Tab 切换：与主开关、各自功能开关及辅助功能权限共同控制。
+    private func syncWindowPreviewFeatures() {
+        guard !isTestEnvironment else { return }
+        let available = isEnabled && hasAccessibilityPermission
+        dockPreviewController.isEnabled = available && dockPreviewEnabled
+        altTabSwitcherController.isEnabled = available && altTabSwitcherEnabled
+        altTabSwitcherController.refreshAvailability()
     }
 
     /// 全部最小化快捷键：仅在主开关与功能开关均开启且辅助功能已授权时注册

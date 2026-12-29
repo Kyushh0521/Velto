@@ -116,6 +116,51 @@ struct SettingsView: View {
                 Text("中键快捷操作")
             }
 
+            Section {
+                Toggle(isOn: $appState.dockPreviewEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("悬停 Dock 图标显示实时窗口预览")
+                        Text("悬停运行中应用的图标，预览其全部窗口（含最小化与其它桌面），点击任意缩略图直接切换到该窗口；悬停缩略图可关闭、最小化、全屏或退出")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Toggle(isOn: $appState.altTabSwitcherEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("⌥Tab 全窗口切换")
+                        Text("按住 ⌥ 点按 Tab 在全部窗口间循环（⇧ 反向），松开 ⌥ 确认，Esc 取消，输入文字可搜索；⌥` 只切换当前应用的窗口")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("屏幕录制权限")
+                        Text(appState.hasScreenCapturePermission
+                            ? "已授权，预览显示实时画面"
+                            : "未授权时预览只显示应用图标与标题，仍可点击切换窗口")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if appState.hasScreenCapturePermission {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Button("请求授权") {
+                            appState.requestScreenCapturePermission()
+                        }
+                        Button("打开系统设置") {
+                            appState.openScreenCaptureSettings()
+                        }
+                    }
+                }
+            } header: {
+                Text("窗口预览与切换")
+            }
+
             MenuBarIconPickerSection(appState: appState)
 
             Section {

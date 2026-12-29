@@ -55,6 +55,16 @@ final class DockClickEngine {
     var config: ClickPolicyConfig
     var onStatusChange: ((EngineStatus) -> Void)?
     var onActionExecuted: ((LastActionRecord) -> Void)?
+    /// Dock 悬停转发（已节流）：item 为 nil 表示鼠标不在应用图标上。
+    var onDockHover: ((DockItemInfo?, CGPoint) -> Void)?
+    /// 预览面板可见期间的鼠标移动转发（已节流），供面板判断是否关闭。
+    var onMouseMoved: ((CGPoint) -> Void)?
+
+    // 悬停节流与缓存：mouseMoved 事件频率很高，必须先做廉价过滤再做 AX 查询。
+    private var lastHoverEventTime: TimeInterval = 0
+    private var lastHoverItem: DockItemInfo?
+    private var cachedDisplayBounds: [CGRect] = []
+    private var displayBoundsCacheTime: TimeInterval = 0
 
     init(
         config: ClickPolicyConfig = .default,
@@ -88,6 +98,7 @@ final class DockClickEngine {
             | (CGEventMask(1) << CGEventType.leftMouseUp.rawValue)
             | (CGEventMask(1) << CGEventType.otherMouseDown.rawValue)
             | (CGEventMask(1) << CGEventType.otherMouseUp.rawValue)
+            | (CGEventMask(1) << CGEventType.mouseMoved.rawValue)
 
         let userInfo = Unmanaged.passUnretained(self).toOpaque()
 
@@ -129,6 +140,7 @@ final class DockClickEngine {
         pendingDownRecord = nil
         pendingRestoreCandidate = nil
         pendingMiddleDownRecord = nil
+        lastHoverItem = nil
         removeWakeObserver()
         stopEventTapOnly()
         status = .stopped
@@ -169,6 +181,8 @@ final class DockClickEngine {
 
     private func handleSystemWake() {
         dockInspector.invalidateDockCache()
+        cachedDisplayBounds = []
+        lastHoverItem = nil
         pendingDownRecord = nil
         pendingRestoreCandidate = nil
         pendingMiddleDownRecord = nil
@@ -237,6 +251,8 @@ final class DockClickEngine {
             handleMiddleMouseDown(location: location, modifiers: modifiers, clickCount: clickCount)
         case .otherMouseUp where buttonNumber == 2:
             handleMiddleMouseUp(location: location, modifiers: modifiers)
+        case .mouseMoved:
+            handleMouseMoved(location: location)
         default:
             break
         }
@@ -252,7 +268,7 @@ final class DockClickEngine {
 
         guard config.isEnabled else { return }
 
-        let screenBounds = dockInspector.activeDisplayBounds()
+        let screenBounds = displayBounds()
         guard ClickDecisionPolicy.isNearAnyScreenEdge(point: location, screenBounds: screenBounds) else {
             return
         }
@@ -397,7 +413,7 @@ final class DockClickEngine {
 
         guard config.isEnabled, config.middleClickNewWindowEnabled else { return }
 
-        let screenBounds = dockInspector.activeDisplayBounds()
+        let screenBounds = displayBounds()
         guard ClickDecisionPolicy.isNearAnyScreenEdge(point: location, screenBounds: screenBounds) else {
             return
         }
@@ -609,6 +625,51 @@ final class DockClickEngine {
 
     private static let restorableWindowsPerAppLimit = 64
     private static let restorableAppsLimit = 24
+
+    // ========================================================================
+    // Dock 悬停预览事件转发（节流 + 图标帧缓存，避免高频 AX 查询）
+    // ========================================================================
+
+    private func handleMouseMoved(location: CGPoint) {
+        guard config.isEnabled, config.dockPreviewEnabled else { return }
+
+        // 50ms 节流：预览悬停判定不需要逐事件精度。
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastHoverEventTime >= 0.05 else { return }
+        lastHoverEventTime = now
+
+        onMouseMoved?(location)
+
+        guard ClickDecisionPolicy.isNearAnyScreenEdge(
+            point: location, screenBounds: displayBounds()
+        ) else {
+            if lastHoverItem != nil {
+                lastHoverItem = nil
+                onDockHover?(nil, location)
+            }
+            return
+        }
+
+        // 鼠标仍在上次图标矩形内时复用结果，跳过 AX 命中查询。
+        if let cached = lastHoverItem, let frame = cached.frame, frame.contains(location) {
+            onDockHover?(cached, location)
+            return
+        }
+
+        let item = dockInspector.dockItem(at: location)
+        lastHoverItem = item
+        onDockHover?(item, location)
+    }
+
+    /// 显示器矩形带 2 秒缓存：此前每次 Dock 按下都重新枚举显示器。
+    private func displayBounds() -> [CGRect] {
+        let now = ProcessInfo.processInfo.systemUptime
+        if cachedDisplayBounds.isEmpty || now - displayBoundsCacheTime > 2 {
+            cachedDisplayBounds = dockInspector.activeDisplayBounds()
+            displayBoundsCacheTime = now
+        }
+        return cachedDisplayBounds
+    }
 
     private func currentFrontmostAppSnapshot() -> RunningAppSnapshot? {
         guard let app = NSWorkspace.shared.frontmostApplication else {

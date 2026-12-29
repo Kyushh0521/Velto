@@ -33,6 +33,8 @@ final class PreferencesStore {
         static let middleClickNewWindowEnabled = "clickagain.middleClickNewWindowEnabled"
         static let menuBarIconStyle = "clickagain.menuBarIconStyle"
         static let statusTrioIconOptions = "clickagain.statusTrioIconOptions"
+        static let dockPreviewEnabled = "clickagain.dockPreviewEnabled"
+        static let altTabSwitcherEnabled = "clickagain.altTabSwitcherEnabled"
     }
 
     private let defaults: UserDefaults
@@ -154,6 +156,24 @@ final class PreferencesStore {
         }
     }
 
+    /// Dock 悬停实时窗口预览开关（默认开启；无屏幕录制权限时降级为图标+标题）。
+    var dockPreviewEnabled: Bool {
+        get {
+            if defaults.object(forKey: Key.dockPreviewEnabled) == nil { return true }
+            return defaults.bool(forKey: Key.dockPreviewEnabled)
+        }
+        set { defaults.set(newValue, forKey: Key.dockPreviewEnabled) }
+    }
+
+    /// ⌥Tab 全窗口切换器开关（默认开启）。
+    var altTabSwitcherEnabled: Bool {
+        get {
+            if defaults.object(forKey: Key.altTabSwitcherEnabled) == nil { return true }
+            return defaults.bool(forKey: Key.altTabSwitcherEnabled)
+        }
+        set { defaults.set(newValue, forKey: Key.altTabSwitcherEnabled) }
+    }
+
     /// 组装传递给核心判定引擎的策略配置快照。
     func makePolicyConfig() -> ClickPolicyConfig {
         var config = ClickPolicyConfig.default
@@ -162,6 +182,7 @@ final class PreferencesStore {
         config.excludedBundleIdentifiers = Set(excludedApps.map(\.bundleIdentifier))
         config.fallbackToHideWhenUnminimizable = fallbackToHideWhenUnminimizable
         config.middleClickNewWindowEnabled = middleClickNewWindowEnabled
+        config.dockPreviewEnabled = dockPreviewEnabled
         return config
     }
 }

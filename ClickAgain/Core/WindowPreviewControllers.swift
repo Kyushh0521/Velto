@@ -1,0 +1,636 @@
+// [INPUT]: 依赖 AppKit (NSPanel)、SwiftUI (NSHostingView)、CoreGraphics (CGEventTap)、Carbon.HIToolbox (虚拟键码) 与 WindowCatalog/WindowPreviewViews
+// [OUTPUT]: 提供 DockPreviewController（悬停 Dock 图标显示实时窗口预览并定向选择）与 AltTabSwitcherController（⌥Tab 全窗口切换）
+// [POS]: Core 模块的预览/切换编排器，由 AppState 持有；Dock 悬停事件由 DockClickEngine 转发，⌥Tab 由独立事件监听捕获
+// [PROTOCOL]: Update this header on change, then check GEMINI.md
+
+import AppKit
+import Carbon.HIToolbox
+import CoreGraphics
+import Foundation
+import SwiftUI
+import os
+
+// ============================================================================
+// 共享面板与坐标转换
+// ============================================================================
+
+/// 无边框浮动面板：预览时不抢焦点，切换器时可成为 key 窗口接收点击。
+final class WindowPreviewPanel: NSPanel {
+    var allowsKey: Bool = false
+    override var canBecomeKey: Bool { allowsKey }
+    override var canBecomeMain: Bool { false }
+
+    init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .utilityWindow
+    }
+}
+
+enum ScreenCoordinateConverter {
+    /// Quartz 全局坐标（左上原点）转 Cocoa 全局坐标（左下原点），以主显示器高度为基准。
+    static func cocoaRect(fromQuartz rect: CGRect) -> CGRect {
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? rect.maxY
+        return CGRect(
+            x: rect.origin.x,
+            y: primaryHeight - rect.origin.y - rect.height,
+            width: rect.width,
+            height: rect.height
+        )
+    }
+
+    static func cocoaPoint(fromQuartz point: CGPoint) -> CGPoint {
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? point.y
+        return CGPoint(x: point.x, y: primaryHeight - point.y)
+    }
+
+    static func quartzRect(fromCocoa rect: CGRect) -> CGRect {
+        cocoaRect(fromQuartz: rect)
+    }
+
+    static func screen(containingCocoaPoint point: CGPoint) -> NSScreen {
+        NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+}
+
+// ============================================================================
+// Dock 悬停实时预览
+// ============================================================================
+
+@MainActor
+final class DockPreviewController {
+    private static let logger = Logger(subsystem: "com.clickagain.app", category: "DockPreview")
+    /// 悬停多久后弹出预览，避免鼠标划过 Dock 时频繁闪烁与截图。
+    private static let hoverDelay: Duration = .milliseconds(350)
+    /// 实时画面刷新间隔：2fps 足够感知变化，又不持续占用 GPU。
+    private static let liveRefreshInterval: Duration = .milliseconds(500)
+    /// 鼠标离开图标/面板后的关闭宽限，容忍移动途中的短暂越界。
+    private static let hideGraceDelay: Duration = .milliseconds(280)
+
+    private let catalog: WindowCatalog
+    private let thumbnailService: WindowThumbnailService
+    private let model = WindowPreviewModel()
+    private var panel: WindowPreviewPanel?
+
+    private var hoverTask: Task<Void, Never>?
+    private var liveRefreshTask: Task<Void, Never>?
+    private var hideTask: Task<Void, Never>?
+    private var currentAppPID: pid_t?
+    private var currentDockItemFrame: CGRect?
+    private var pendingDockItemKey: String?
+
+    var isEnabled = false {
+        didSet {
+            if !isEnabled { hide() }
+        }
+    }
+
+    init(catalog: WindowCatalog, thumbnailService: WindowThumbnailService) {
+        self.catalog = catalog
+        self.thumbnailService = thumbnailService
+    }
+
+    // ------------------------------------------------------------------------
+    // DockClickEngine 转发的悬停事件（已节流）
+    // ------------------------------------------------------------------------
+
+    /// 鼠标在 Dock 区域移动时调用；item 为 nil 表示不在任何应用图标上。
+    func dockHover(item: DockItemInfo?, location: CGPoint) {
+        guard isEnabled else { return }
+
+        guard let item, item.isApplicationDockItem, item.isRunning else {
+            pendingDockItemKey = nil
+            hoverTask?.cancel()
+            scheduleHideIfMouseOutside(location: location)
+            return
+        }
+
+        let key = dockItemKey(item)
+        if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
+            // 仍停留在同一图标：取消待关闭状态即可。
+            hideTask?.cancel()
+            hideTask = nil
+            if let frame = item.frame {
+                currentDockItemFrame = frame
+            }
+            return
+        }
+
+        pendingDockItemKey = key
+        hoverTask?.cancel()
+        hoverTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.hoverDelay)
+            guard !Task.isCancelled, let self, self.pendingDockItemKey == key else { return }
+            self.showPreview(for: item)
+        }
+    }
+
+    /// 面板可见期间的鼠标移动（任意位置），用于判断是否离开图标与面板。
+    func mouseMoved(location: CGPoint) {
+        guard panel?.isVisible == true else { return }
+        scheduleHideIfMouseOutside(location: location)
+    }
+
+    func hide() {
+        hoverTask?.cancel()
+        hoverTask = nil
+        hideTask?.cancel()
+        hideTask = nil
+        liveRefreshTask?.cancel()
+        liveRefreshTask = nil
+        pendingDockItemKey = nil
+        currentAppPID = nil
+        panel?.orderOut(nil)
+    }
+
+    // ------------------------------------------------------------------------
+    // 预览展示与实时刷新
+    // ------------------------------------------------------------------------
+
+    private func showPreview(for item: DockItemInfo) {
+        guard let app = resolveRunningApp(for: item) else {
+            hide()
+            return
+        }
+        let windows = catalog.windows(for: app)
+        guard !windows.isEmpty else {
+            hide()
+            return
+        }
+
+        currentAppPID = app.processIdentifier
+        currentDockItemFrame = item.frame
+        model.appName = app.localizedName ?? item.title ?? ""
+        model.windows = windows
+        model.hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
+
+        let panel = panel ?? makePanel()
+        self.panel = panel
+        positionPanel(panel, itemFrame: item.frame, windowCount: windows.count)
+        panel.orderFrontRegardless()
+
+        startLiveRefresh()
+        Self.logger.info("显示 Dock 预览: \(self.model.appName, privacy: .public) \(windows.count) 个窗口")
+    }
+
+    private func makePanel() -> WindowPreviewPanel {
+        let panel = WindowPreviewPanel()
+        let view = DockWindowPreviewView(
+            model: model,
+            onSelect: { [weak self] window in
+                guard let self else { return }
+                self.hide()
+                self.catalog.raise(window)
+            },
+            onClose: { [weak self] window in self?.performControl { $0.close(window) } },
+            onMinimize: { [weak self] window in self?.performControl { $0.minimize(window) } },
+            onFullScreen: { [weak self] window in
+                guard let self else { return }
+                self.hide()
+                self.catalog.toggleFullScreen(window)
+            },
+            onQuit: { [weak self] window in
+                guard let self else { return }
+                self.hide()
+                self.catalog.quitApplication(of: window)
+            }
+        )
+        panel.contentView = NSHostingView(rootView: view)
+        return panel
+    }
+
+    /// 关闭/最小化后刷新窗口列表；无窗口剩余时关闭面板。
+    private func performControl(_ action: (WindowCatalog) -> Void) {
+        action(catalog)
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(320))
+            guard let self, let pid = self.currentAppPID,
+                  let app = NSRunningApplication(processIdentifier: pid) else {
+                self?.hide()
+                return
+            }
+            let windows = self.catalog.windows(for: app)
+            if windows.isEmpty {
+                self.hide()
+            } else {
+                self.model.windows = windows
+                if let panel = self.panel {
+                    self.positionPanel(panel, itemFrame: self.currentDockItemFrame, windowCount: windows.count)
+                }
+            }
+        }
+    }
+
+    private func startLiveRefresh() {
+        liveRefreshTask?.cancel()
+        liveRefreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.panel?.isVisible == true else { return }
+                let thumbnails = await self.thumbnailService.captureThumbnails(for: self.model.windows)
+                guard !Task.isCancelled, self.panel?.isVisible == true else { return }
+                self.model.thumbnails = thumbnails
+                self.model.hasScreenCapturePermission = self.thumbnailService.hasScreenCapturePermission
+                try? await Task.sleep(for: Self.liveRefreshInterval)
+            }
+        }
+    }
+
+    private func scheduleHideIfMouseOutside(location: CGPoint) {
+        guard panel?.isVisible == true else { return }
+        let cocoaLocation = ScreenCoordinateConverter.cocoaPoint(fromQuartz: location)
+        let insidePanel = panel?.frame.insetBy(dx: -6, dy: -6).contains(cocoaLocation) ?? false
+        let insideItem = currentDockItemFrame
+            .map { ScreenCoordinateConverter.cocoaRect(fromQuartz: $0).insetBy(dx: -4, dy: -4).contains(cocoaLocation) }
+            ?? false
+        if insidePanel || insideItem {
+            hideTask?.cancel()
+            hideTask = nil
+            return
+        }
+        guard hideTask == nil else { return }
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.hideGraceDelay)
+            guard !Task.isCancelled else { return }
+            self?.hide()
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 面板定位：贴着 Dock 图标、朝屏幕内侧展开，并钳制在可见区域内
+    // ------------------------------------------------------------------------
+
+    private func positionPanel(_ panel: WindowPreviewPanel, itemFrame: CGRect?, windowCount: Int) {
+        let itemCocoaFrame = itemFrame.map(ScreenCoordinateConverter.cocoaRect(fromQuartz:))
+        let anchorPoint = itemCocoaFrame.map { CGPoint(x: $0.midX, y: $0.midY) }
+            ?? NSEvent.mouseLocation
+        let screen = ScreenCoordinateConverter.screen(containingCocoaPoint: anchorPoint)
+        let visible = screen.visibleFrame
+        let size = WindowPreviewLayout.previewPanelSize(
+            windowCount: windowCount,
+            maxWidth: visible.width - 16
+        )
+
+        var origin = CGPoint(x: anchorPoint.x - size.width / 2, y: visible.minY + 8)
+        if let itemFrame, let itemCocoaFrame {
+            let screenQuartz = ScreenCoordinateConverter.quartzRect(fromCocoa: screen.frame)
+            switch WindowPreviewLayout.dockEdge(itemFrame: itemFrame, screenFrame: screenQuartz) {
+            case .bottom:
+                origin.y = itemCocoaFrame.maxY + 10
+            case .left:
+                origin.x = itemCocoaFrame.maxX + 10
+                origin.y = anchorPoint.y - size.height / 2
+            case .right:
+                origin.x = itemCocoaFrame.minX - size.width - 10
+                origin.y = anchorPoint.y - size.height / 2
+            }
+        }
+        origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - size.width - 8)
+        origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 8)
+        panel.setFrame(CGRect(origin: origin, size: size), display: true)
+    }
+
+    // ------------------------------------------------------------------------
+    // Dock 图标 → 运行中应用解析
+    // ------------------------------------------------------------------------
+
+    private func dockItemKey(_ item: DockItemInfo) -> String {
+        item.resolvedBundleIdentifier?.lowercased()
+            ?? item.bundleURL?.standardizedFileURL.path
+            ?? item.title?.lowercased()
+            ?? "unknown"
+    }
+
+    private func resolvedPID(for item: DockItemInfo) -> pid_t? {
+        resolveRunningApp(for: item)?.processIdentifier
+    }
+
+    private func resolveRunningApp(for item: DockItemInfo) -> NSRunningApplication? {
+        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        if let bundleID = item.resolvedBundleIdentifier,
+           let match = running.first(where: {
+               $0.bundleIdentifier?.caseInsensitiveCompare(bundleID) == .orderedSame
+           }) {
+            return match
+        }
+        if let bundleURL = item.bundleURL,
+           let match = running.first(where: {
+               $0.bundleURL?.standardizedFileURL == bundleURL.standardizedFileURL
+           }) {
+            return match
+        }
+        if let title = item.title {
+            return running.first {
+                $0.localizedName?.caseInsensitiveCompare(title) == .orderedSame
+            }
+        }
+        return nil
+    }
+}
+
+// ============================================================================
+// Alt+Tab 全窗口切换器
+// ============================================================================
+
+@MainActor
+final class AltTabSwitcherController {
+    private static let logger = Logger(subsystem: "com.clickagain.app", category: "AltTabSwitcher")
+
+    private let catalog: WindowCatalog
+    private let thumbnailService: WindowThumbnailService
+    private let model = WindowSwitcherModel()
+    private var panel: WindowPreviewPanel?
+
+    private var eventTap: CFMachPort?
+    private var runLoopSource: CFRunLoopSource?
+    private var isActive = false
+    private var isLoading = false
+    private var pendingCommit = false
+    private var loadTask: Task<Void, Never>?
+    private var excludedBundleIdentifiers: Set<String> = []
+
+    var isEnabled = false {
+        didSet { syncEventTap() }
+    }
+
+    init(catalog: WindowCatalog, thumbnailService: WindowThumbnailService) {
+        self.catalog = catalog
+        self.thumbnailService = thumbnailService
+    }
+
+    func updateExcludedBundleIdentifiers(_ identifiers: Set<String>) {
+        excludedBundleIdentifiers = identifiers
+    }
+
+    // ------------------------------------------------------------------------
+    // 事件监听：仅监听 keyDown 与 flagsChanged，回调内先做廉价过滤
+    // ------------------------------------------------------------------------
+
+    private func syncEventTap() {
+        if isEnabled, AccessibilityPermission.isTrusted {
+            installEventTapIfNeeded()
+        } else {
+            removeEventTap()
+            cancel()
+        }
+    }
+
+    /// 辅助功能权限变化后由 AppState 调用，重新评估监听状态。
+    func refreshAvailability() {
+        syncEventTap()
+    }
+
+    private func installEventTapIfNeeded() {
+        guard eventTap == nil else { return }
+        let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue)
+            | (CGEventMask(1) << CGEventType.flagsChanged.rawValue)
+        let userInfo = Unmanaged.passUnretained(self).toOpaque()
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: Self.eventTapCallback,
+            userInfo: userInfo
+        ) else {
+            Self.logger.error("Alt+Tab 事件监听创建失败")
+            return
+        }
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        eventTap = tap
+        runLoopSource = source
+    }
+
+    private func removeEventTap() {
+        if let tap = eventTap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+        }
+        if let source = runLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+        eventTap = nil
+        runLoopSource = nil
+    }
+
+    /// 返回 true 表示吞掉该事件（切换器激活期间的 Tab/Esc/搜索输入不应落到前台应用）。
+    private static let eventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
+        guard let userInfo else {
+            return Unmanaged.passUnretained(event)
+        }
+        let controller = Unmanaged<AltTabSwitcherController>.fromOpaque(userInfo).takeUnretainedValue()
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        let flags = event.flags
+        var characters = ""
+        if type == .keyDown {
+            var length = 0
+            var buffer = [UniChar](repeating: 0, count: 4)
+            event.keyboardGetUnicodeString(
+                maxStringLength: buffer.count, actualStringLength: &length, unicodeString: &buffer
+            )
+            if length > 0 {
+                characters = String(utf16CodeUnits: buffer, count: length)
+            }
+        }
+        let shouldConsume = MainActor.assumeIsolated {
+            controller.handleKeyEvent(type: type, keyCode: keyCode, flags: flags, characters: characters)
+        }
+        return shouldConsume ? nil : Unmanaged.passUnretained(event)
+    }
+
+    private func handleKeyEvent(
+        type: CGEventType,
+        keyCode: Int64,
+        flags: CGEventFlags,
+        characters: String
+    ) -> Bool {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let tap = eventTap {
+                CGEvent.tapEnable(tap: tap, enable: true)
+            }
+            return false
+        }
+
+        let optionHeld = flags.contains(.maskAlternate)
+        let commandOrControlHeld = flags.contains(.maskCommand) || flags.contains(.maskControl)
+
+        if type == .flagsChanged {
+            // 松开 Option 即确认选择（与 Windows Alt+Tab 一致）。
+            if isActive, !optionHeld {
+                commit()
+                return true
+            }
+            return false
+        }
+
+        guard type == .keyDown else { return false }
+        let isTab = keyCode == Int64(kVK_Tab)
+        let isGrave = keyCode == Int64(kVK_ANSI_Grave)
+
+        if !isActive {
+            guard optionHeld, !commandOrControlHeld, isTab || isGrave else {
+                return false
+            }
+            begin(reverse: flags.contains(.maskShift), currentAppOnly: isGrave)
+            return true
+        }
+
+        // 切换器激活期间拦截相关按键。
+        switch keyCode {
+        case Int64(kVK_Tab), Int64(kVK_ANSI_Grave):
+            cycle(reverse: flags.contains(.maskShift))
+            return true
+        case Int64(kVK_Escape):
+            cancel()
+            return true
+        case Int64(kVK_Delete):
+            if !model.query.isEmpty {
+                model.query.removeLast()
+                model.selectedIndex = 0
+            }
+            return true
+        case Int64(kVK_Return), Int64(kVK_ANSI_KeypadEnter):
+            commit()
+            return true
+        default:
+            // 输入文字即搜索过滤（忽略带 ⌘/⌃ 的组合键）。
+            if !commandOrControlHeld,
+               characters.count == 1,
+               let scalar = characters.unicodeScalars.first,
+               !CharacterSet.controlCharacters.contains(scalar) {
+                model.query += characters
+                model.selectedIndex = 0
+                return true
+            }
+            return false
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 切换器状态机
+    // ------------------------------------------------------------------------
+
+    private func begin(reverse: Bool, currentAppOnly: Bool) {
+        isActive = true
+        isLoading = true
+        pendingCommit = false
+        model.query = ""
+        model.windows = []
+        model.selectedIndex = 0
+
+        let frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let excluded = excludedBundleIdentifiers
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            guard let self else { return }
+            var windows = await self.catalog.allWindows(excludingBundleIdentifiers: excluded)
+            if currentAppOnly, let frontmostPID {
+                windows = windows.filter { $0.processIdentifier == frontmostPID }
+            }
+            guard !Task.isCancelled, self.isActive else { return }
+            self.isLoading = false
+            guard !windows.isEmpty else {
+                self.cancel()
+                return
+            }
+            self.model.windows = windows
+            self.model.selectedIndex = SwitcherSelection.initialIndex(
+                count: windows.count, reverse: reverse
+            )
+            self.showPanel()
+
+            if self.pendingCommit {
+                self.commit()
+                return
+            }
+            // 缩略图异步填充，不阻塞切换器出现。
+            let thumbnails = await self.thumbnailService.captureThumbnails(for: windows)
+            guard !Task.isCancelled, self.isActive else { return }
+            self.model.thumbnails = thumbnails
+        }
+    }
+
+    private func cycle(reverse: Bool) {
+        guard !isLoading else { return }
+        model.selectedIndex = SwitcherSelection.moved(
+            current: model.selectedIndex,
+            count: model.visibleWindows.count,
+            reverse: reverse
+        )
+    }
+
+    private func commit() {
+        guard isActive else { return }
+        if isLoading {
+            // 窗口列表还没枚举完就松开了 Option：加载完成后立即确认。
+            pendingCommit = true
+            return
+        }
+        let target = model.selectedWindow
+        teardown()
+        if let target {
+            catalog.raise(target)
+        }
+    }
+
+    private func cancel() {
+        guard isActive else { return }
+        teardown()
+    }
+
+    private func teardown() {
+        isActive = false
+        isLoading = false
+        pendingCommit = false
+        loadTask?.cancel()
+        loadTask = nil
+        panel?.orderOut(nil)
+    }
+
+    private func showPanel() {
+        let panel = panel ?? makePanel()
+        self.panel = panel
+        let screen = ScreenCoordinateConverter.screen(containingCocoaPoint: NSEvent.mouseLocation)
+        let visible = screen.visibleFrame
+        let size = WindowPreviewLayout.switcherPanelSize(
+            windowCount: max(model.visibleWindows.count, 1),
+            maxSize: CGSize(width: visible.width - 32, height: visible.height - 32)
+        )
+        let origin = CGPoint(
+            x: visible.midX - size.width / 2,
+            y: visible.midY - size.height / 2
+        )
+        panel.setFrame(CGRect(origin: origin, size: size), display: true)
+        panel.allowsKey = true
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func makePanel() -> WindowPreviewPanel {
+        let panel = WindowPreviewPanel()
+        let view = WindowSwitcherView(
+            model: model,
+            onSelect: { [weak self] window in
+                guard let self else { return }
+                self.teardown()
+                self.catalog.raise(window)
+            },
+            onHoverIndex: { [weak self] index in
+                self?.model.selectedIndex = index
+            }
+        )
+        panel.contentView = NSHostingView(rootView: view)
+        return panel
+    }
+}
