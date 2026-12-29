@@ -185,10 +185,6 @@ struct SettingsView: View {
                             }
                         }
 
-                        Toggle(isOn: $appState.previewCustomization.switcherGroupByApp) {
-                            Text(L10n.t("Group switcher windows by app", "切换器按应用分组"))
-                        }
-
                         Toggle(isOn: $appState.previewCustomization.panelAnimationEnabled) {
                             Text(L10n.t("Panel fade & scale animation", "面板淡入缩放动画"))
                         }

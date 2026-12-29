@@ -225,15 +225,25 @@ final class DockPreviewController {
             if let frame = item.frame {
                 currentDockItemFrame = frame
             }
+            // 面板没显示出来且没有待触发任务（上次弹出失败/被隐藏）时重新武装，
+            // 避免必须移开再放回多次才出现。
+            if panel?.isVisible != true, hoverTask == nil {
+                armHoverTask(for: item, key: key)
+            }
             return
         }
 
         pendingDockItemKey = key
+        armHoverTask(for: item, key: key)
+    }
+
+    private func armHoverTask(for item: DockItemInfo, key: String) {
         hoverTask?.cancel()
         let hoverDelayMs = customization.hoverDelayMs
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(hoverDelayMs))
             guard !Task.isCancelled, let self, self.pendingDockItemKey == key else { return }
+            self.hoverTask = nil
             self.showPreview(for: item)
         }
     }
@@ -710,7 +720,7 @@ final class AltTabSwitcherController {
             if currentAppOnly, let frontmostPID {
                 windows = windows.filter { $0.processIdentifier == frontmostPID }
             }
-            windows = customization.limited(customization.switcherGroupByApp ? Self.groupedByApp(windows) : windows)
+            windows = customization.limited(Self.sortedAlphabetically(windows))
             guard !Task.isCancelled, self.isActive else { return }
             self.isLoading = false
             guard !windows.isEmpty else {
@@ -718,7 +728,6 @@ final class AltTabSwitcherController {
                 return
             }
             self.model.windows = windows
-            self.model.groupByApp = self.customization.switcherGroupByApp
             self.model.thumbnails = self.thumbnailService.cachedThumbnails(for: windows)
             self.model.selectedIndex = SwitcherSelection.initialIndex(
                 count: windows.count, reverse: reverse
@@ -741,18 +750,26 @@ final class AltTabSwitcherController {
         }
     }
 
-    /// 按应用分组排序：组序按各应用最近窗口出现顺序，组内保持 MRU。
-    static func groupedByApp(_ windows: [WindowDescriptor]) -> [WindowDescriptor] {
-        var groupOrder: [String] = []
-        var groups: [String: [WindowDescriptor]] = [:]
-        for window in windows {
-            let key = window.bundleIdentifier?.lowercased() ?? window.appName
-            if groups[key] == nil {
-                groupOrder.append(key)
-            }
-            groups[key, default: []].append(window)
+    /// 按应用名首字母排序：中文在前（按拼音本地化排序），英文在后（A-Z），
+    /// 同应用内按窗口标题排序。
+    static func sortedAlphabetically(_ windows: [WindowDescriptor]) -> [WindowDescriptor] {
+        func isChinese(_ name: String) -> Bool {
+            guard let scalar = name.unicodeScalars.first else { return false }
+            return (0x4E00...0x9FFF).contains(scalar.value)
+                || (0x3400...0x4DBF).contains(scalar.value)
         }
-        return groupOrder.flatMap { groups[$0] ?? [] }
+        return windows.sorted { lhs, rhs in
+            let lhsChinese = isChinese(lhs.appName)
+            let rhsChinese = isChinese(rhs.appName)
+            if lhsChinese != rhsChinese {
+                return lhsChinese
+            }
+            let byApp = lhs.appName.localizedStandardCompare(rhs.appName)
+            if byApp != .orderedSame {
+                return byApp == .orderedAscending
+            }
+            return lhs.displayTitle.localizedStandardCompare(rhs.displayTitle) == .orderedAscending
+        }
     }
 
     private func cycle(reverse: Bool) {
@@ -792,7 +809,9 @@ final class AltTabSwitcherController {
         pendingCommit = false
         loadTask?.cancel()
         loadTask = nil
-        PanelAnimator.hide(panel, animated: customization.panelAnimationEnabled)
+        // 立即下线面板再激活目标窗口，淡出动画会让面板短暂保持 key 状态干扰激活。
+        panel?.orderOut(nil)
+        panel?.alphaValue = 1
     }
 
     private func showPanel() {

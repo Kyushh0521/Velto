@@ -137,15 +137,39 @@ final class WindowCatalog {
         if app.isHidden {
             app.unhide()
         }
-        if let axWindow = window.axWindow?.element {
-            if window.isMinimized {
+        // 无 AX 句柄（CG 补齐条目）时现场匹配一次，否则只能激活应用、窗口不还原。
+        let axWindow = window.axWindow?.element ?? Self.matchAXWindow(for: window)
+        if let axWindow {
+            if window.isMinimized
+                || (Self.copyBoolAttribute(kAXMinimizedAttribute, from: axWindow) ?? false) {
                 Self.setBoolAttribute(kAXMinimizedAttribute, on: axWindow, to: false)
             }
             Self.setBoolAttribute(kAXMainAttribute, on: axWindow, to: true)
+            Self.setBoolAttribute(kAXFocusedAttribute, on: axWindow, to: true)
             AXUIElementPerformAction(axWindow, kAXRaiseAction as CFString)
         }
-        app.activate()
+        app.activate(options: [.activateAllWindows])
         Self.logger.info("已定向激活窗口: \(window.appName, privacy: .public) / \(window.displayTitle, privacy: .public)")
+    }
+
+    /// 按标题/矩形为 CG 条目现场匹配 AX 窗口。
+    private static func matchAXWindow(for window: WindowDescriptor) -> AXUIElement? {
+        let candidates = axWindowElements(ofApplication: window.processIdentifier)
+        var best: AXUIElement?
+        var bestScore = Double.greatestFiniteMagnitude
+        for candidate in candidates {
+            let title = copyStringAttribute(kAXTitleAttribute, from: candidate) ?? ""
+            let frame = axFrame(of: candidate) ?? .zero
+            var score = frameDistance(frame, window.frame)
+            if !window.title.isEmpty, window.title == title {
+                score -= 100_000
+            }
+            if score < bestScore {
+                bestScore = score
+                best = candidate
+            }
+        }
+        return best
     }
 
     func close(_ window: WindowDescriptor) {
@@ -323,8 +347,26 @@ final class WindowCatalog {
                 axWindow: AXWindowBox(element: axWindow)
             ))
         }
-        // AX 未覆盖的普通窗口（如部分应用的独立面板）也补齐，确保不漏窗。
+        // 去掉无 CG 匹配、无标题且无矩形的 AX 条目：多为后台辅助窗，
+        // 展示出来就是一张空白缩略图（与真实窗口重复）。
+        result.removeAll { $0.cgWindowID == nil && $0.title.isEmpty && $0.frame == .zero }
+
+        // AX 未覆盖的普通窗口（如部分应用的独立面板）也补齐，确保不漏窗；
+        // 与已有窗口大面积重叠或同标题的视为同一窗口的重复条目，跳过。
         for entry in unmatchedCG {
+            let duplicatesExisting = result.contains { existing in
+                if !entry.title.isEmpty, entry.title == existing.title {
+                    return true
+                }
+                let intersection = entry.frame.intersection(existing.frame)
+                guard !intersection.isNull, existing.frame.width > 0, existing.frame.height > 0 else {
+                    return false
+                }
+                let overlap = intersection.width * intersection.height
+                let existingArea = existing.frame.width * existing.frame.height
+                return overlap / existingArea > 0.6
+            }
+            guard !duplicatesExisting else { continue }
             result.append(WindowDescriptor(
                 id: "cg-\(entry.windowID)",
                 cgWindowID: entry.windowID,

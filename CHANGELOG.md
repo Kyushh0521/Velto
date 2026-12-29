@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.1 — 2026-12-29
+- About page author is now Winston; preview control buttons use macOS traffic-light colors
+- Fixed duplicate blank thumbnail for single-window apps, hover sometimes not showing the preview, and switcher/preview selection not opening the window
+- Switcher grouping removed; windows sorted alphabetically (Chinese names first, then English)
+- 关于页作者改为 Winston；预览操作按钮用 macOS 红黄绿配色；修复单窗口应用出现空白重复缩略图、悬停无反应、选中无法打开窗口；删除切换器分组，改按首字母排序（中文在前）
+
 ## v1.3.0 — 2026-12-29
 - Windows-style Alt+Tab: hold the modifier to open the switcher, Tab/arrows move the selection, release to switch; now includes every window — minimized, on other desktops, hidden apps, and accessory apps
 - Removed the customizable Status Trio menu bar icon; the two-window glyph is now the only menu bar icon
@@ -7,7 +13,7 @@
 
 ## v1.2.0 — 2026-12-29
 - Panel fade & scale animation (toggleable), preview keyboard navigation (arrow keys + Return, Esc to close), excluded-apps list now also applies to Dock previews
-- Switcher groups windows by app (toggleable in Settings); first-launch onboarding guide; in-app language selection (English default, Simplified Chinese available)
+- first-launch onboarding guide; in-app language selection (English default, Simplified Chinese available)
 - Thumbnail cache: repeat hovers show the last frame instantly; diagnostics log export in Settings
 - 面板淡入缩放动画（可开关）、预览键盘导航、排除名单同步预览、切换器按应用分组、首次启动引导、应用内语言选择（默认英文）、缩略图缓存秒显、诊断日志导出
 

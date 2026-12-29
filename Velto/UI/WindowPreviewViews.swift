@@ -111,7 +111,6 @@ final class WindowSwitcherModel {
     var thumbnails: [CGWindowID: CGImage] = [:]
     var selectedIndex: Int = 0
     var query: String = ""
-    var groupByApp: Bool = true
 
     var visibleWindows: [WindowDescriptor] {
         SwitcherSelection.filtered(windows, query: query)
@@ -158,10 +157,10 @@ struct WindowThumbnailCard: View {
 
                 if showsControls, isHovering {
                     HStack(spacing: 5) {
-                        controlButton(symbol: "xmark", help: L10n.t("Close window", "关闭窗口"), action: onClose)
-                        controlButton(symbol: "minus", help: L10n.t("Minimize window", "最小化窗口"), action: onMinimize)
-                        controlButton(symbol: "arrow.up.left.and.arrow.down.right", help: L10n.t("Toggle full screen", "全屏切换"), action: onFullScreen)
-                        controlButton(symbol: "power", help: L10n.t("Quit app", "退出应用"), action: onQuit)
+                        controlButton(symbol: "xmark", color: Color(red: 1, green: 0.37, blue: 0.34), help: L10n.t("Close window", "关闭窗口"), action: onClose)
+                        controlButton(symbol: "minus", color: Color(red: 1, green: 0.74, blue: 0.18), help: L10n.t("Minimize window", "最小化窗口"), action: onMinimize)
+                        controlButton(symbol: "arrow.up.left.and.arrow.down.right", color: Color(red: 0.16, green: 0.78, blue: 0.25), help: L10n.t("Toggle full screen", "全屏切换"), action: onFullScreen)
+                        controlButton(symbol: "power", color: Color(red: 0.55, green: 0.55, blue: 0.58), help: L10n.t("Quit app", "退出应用"), action: onQuit)
                     }
                     .padding(6)
                 }
@@ -233,7 +232,7 @@ struct WindowThumbnailCard: View {
     }
 
     @ViewBuilder
-    private func controlButton(symbol: String, help: String, action: (() -> Void)?) -> some View {
+    private func controlButton(symbol: String, color: Color, help: String, action: (() -> Void)?) -> some View {
         if let action {
             Button {
                 action()
@@ -241,8 +240,9 @@ struct WindowThumbnailCard: View {
                 Image(systemName: symbol)
                     .font(.system(size: 9, weight: .bold))
                     .frame(width: 18, height: 18)
-                    .background(.black.opacity(0.55), in: Circle())
-                    .foregroundStyle(.white)
+                    .background(color, in: Circle())
+                    .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+                    .foregroundStyle(.black.opacity(0.55))
             }
             .buttonStyle(.plain)
             .help(help)
@@ -315,34 +315,6 @@ struct WindowSwitcherView: View {
     var onSelect: (WindowDescriptor) -> Void
     var onHoverIndex: (Int) -> Void
 
-    private struct WindowGroup {
-        let appName: String
-        let icon: NSImage?
-        let items: [(index: Int, window: WindowDescriptor)]
-    }
-
-    /// 可见窗口按应用分组（顺序与模型一致，选中下标保持全局）。
-    private var groupedWindows: [WindowGroup] {
-        guard model.groupByApp else {
-            let items = model.visibleWindows.enumerated().map { (index: $0.offset, window: $0.element) }
-            return items.isEmpty ? [] : [WindowGroup(appName: "", icon: nil, items: items)]
-        }
-        var order: [String] = []
-        var buckets: [String: [(index: Int, window: WindowDescriptor)]] = [:]
-        for (index, window) in model.visibleWindows.enumerated() {
-            if buckets[window.appName] == nil {
-                order.append(window.appName)
-            }
-            buckets[window.appName, default: []].append((index, window))
-        }
-        return order.map { appName in
-            let items = buckets[appName] ?? []
-            let icon = items.first.flatMap {
-                NSRunningApplication(processIdentifier: $0.window.processIdentifier)?.icon
-            }
-            return WindowGroup(appName: appName, icon: icon, items: items)
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -371,40 +343,22 @@ struct WindowSwitcherView: View {
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(groupedWindows, id: \.appName) { group in
-                            VStack(alignment: .leading, spacing: 6) {
-                                if !group.appName.isEmpty {
-                                HStack(spacing: 5) {
-                                    if let icon = group.icon {
-                                        Image(nsImage: icon)
-                                            .resizable()
-                                            .frame(width: 15, height: 15)
-                                    }
-                                    Text(group.appName)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                }
-                                }
-                                LazyVGrid(
-                                    columns: [GridItem(
-                                        .adaptive(minimum: WindowPreviewLayout.cardWidth + 12),
-                                        spacing: WindowPreviewLayout.cardSpacing
-                                    )],
-                                    spacing: WindowPreviewLayout.cardSpacing
-                                ) {
-                                    ForEach(group.items, id: \.window.id) { item in
-                                        WindowThumbnailCard(
-                                            window: item.window,
-                                            thumbnail: item.window.cgWindowID.flatMap { model.thumbnails[$0] },
-                                            isSelected: item.index == model.selectedIndex,
-                                            showsControls: false,
-                                            onSelect: { onSelect(item.window) },
-                                            onHover: { onHoverIndex(item.index) }
-                                        )
-                                    }
-                                }
-                            }
+                    LazyVGrid(
+                        columns: [GridItem(
+                            .adaptive(minimum: WindowPreviewLayout.cardWidth + 12),
+                            spacing: WindowPreviewLayout.cardSpacing
+                        )],
+                        spacing: WindowPreviewLayout.cardSpacing
+                    ) {
+                        ForEach(Array(model.visibleWindows.enumerated()), id: \.element.id) { index, window in
+                            WindowThumbnailCard(
+                                window: window,
+                                thumbnail: window.cgWindowID.flatMap { model.thumbnails[$0] },
+                                isSelected: index == model.selectedIndex,
+                                showsControls: false,
+                                onSelect: { onSelect(window) },
+                                onHover: { onHoverIndex(index) }
+                            )
                         }
                     }
                 }
