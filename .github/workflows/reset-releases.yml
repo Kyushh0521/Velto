@@ -1,7 +1,8 @@
 name: Reset releases (one-off)
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: write
