@@ -55,9 +55,25 @@ final class WindowPreviewLogicTests: XCTestCase {
 
     func testSwitcherColumnsCappedAtSixAndFitWidth() {
         XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 3, maxWidth: 2000), 3)
-        XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 30, maxWidth: 2000), 6)
+        XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 30, maxWidth: 2000), 4)
         XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 30, maxWidth: 500), 2)
         XCTAssertEqual(WindowPreviewLayout.switcherColumns(windowCount: 0, maxWidth: 500), 1)
+    }
+
+    func testSwitcherPanelGrowsWithWindowCountUpToFourColumns() {
+        let maxSize = CGSize(width: 2000, height: 1200)
+        let three = WindowPreviewLayout.switcherPanelSize(windowCount: 3, maxSize: maxSize)
+        let four = WindowPreviewLayout.switcherPanelSize(windowCount: 4, maxSize: maxSize)
+        let five = WindowPreviewLayout.switcherPanelSize(windowCount: 5, maxSize: maxSize)
+        // 4 个窗口一排排满：比 3 个更宽、等高；第 5 个换到第二行：等宽、更高。
+        XCTAssertGreaterThan(four.width, three.width)
+        XCTAssertEqual(four.height, three.height)
+        XCTAssertEqual(five.width, four.width)
+        XCTAssertGreaterThan(five.height, four.height)
+        // 面板内宽必须容得下 4 张卡片外框 + 间距。
+        let inner = four.width - WindowPreviewLayout.panelPadding * 2
+        let needed = 4 * WindowPreviewLayout.cardOuterWidth + 3 * WindowPreviewLayout.cardSpacing
+        XCTAssertGreaterThanOrEqual(inner, needed)
     }
 
     func testDockEdgeDetection() {

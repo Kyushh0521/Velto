@@ -54,11 +54,16 @@ enum WindowPreviewLayout {
         return CGSize(width: width, height: height)
     }
 
-    /// 切换器面板尺寸：按列数网格排列，行数随窗口数增长并封顶。
+    /// 卡片外框宽：缩略图宽 + 卡片左右内边距。
+    static var cardOuterWidth: CGFloat { cardWidth + 12 }
+
+    /// 切换器面板尺寸：最多 4 列，宽度随列数、高度随行数自动增长，
+    /// 超出屏幕可用区域时封顶（内部滚动）。
     static func switcherPanelSize(windowCount: Int, maxSize: CGSize) -> CGSize {
         let columns = switcherColumns(windowCount: windowCount, maxWidth: maxSize.width)
         let rows = max(1, Int(ceil(Double(max(windowCount, 1)) / Double(columns))))
-        let width = CGFloat(columns) * cardWidth + CGFloat(columns - 1) * cardSpacing + panelPadding * 2
+        let width = CGFloat(columns) * cardOuterWidth + CGFloat(columns - 1) * cardSpacing
+            + panelPadding * 2
         let rowHeight = cardThumbnailHeight + 34
         let height = CGFloat(rows) * rowHeight + CGFloat(rows - 1) * cardSpacing
             + headerHeight + panelPadding * 2
@@ -66,8 +71,8 @@ enum WindowPreviewLayout {
     }
 
     static func switcherColumns(windowCount: Int, maxWidth: CGFloat) -> Int {
-        let fit = Int((maxWidth - panelPadding * 2 + cardSpacing) / (cardWidth + cardSpacing))
-        return max(1, min(max(windowCount, 1), max(fit, 1), 6))
+        let fit = Int((maxWidth - panelPadding * 2 + cardSpacing) / (cardOuterWidth + cardSpacing))
+        return max(1, min(max(windowCount, 1), max(fit, 1), 4))
     }
 
     /// 根据 Dock 图标在屏幕中的位置判定 Dock 所在边（Quartz 坐标，左上原点）。
@@ -359,10 +364,11 @@ struct WindowSwitcherView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
+                ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVGrid(
                         columns: [GridItem(
-                            .adaptive(minimum: WindowPreviewLayout.cardWidth + 12),
+                            .adaptive(minimum: WindowPreviewLayout.cardOuterWidth),
                             spacing: WindowPreviewLayout.cardSpacing,
                             alignment: .top
                         )],
@@ -377,8 +383,24 @@ struct WindowSwitcherView: View {
                                 onSelect: { onSelect(window) },
                                 onHover: { onHoverIndex(index) }
                             )
+                            .id(window.id)
                         }
                     }
+                    .scrollTargetLayout()
+                }
+                // 滚轮按行滚动，步长与行高一致，不再一点点挪。
+                .scrollTargetBehavior(.viewAligned)
+                // 选中未显示的窗口（如第二行）时自动滚动到可见位置。
+                .onChange(of: model.selectedIndex) { _, newIndex in
+                    guard model.windows.indices.contains(newIndex) else { return }
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        proxy.scrollTo(model.windows[newIndex].id, anchor: .center)
+                    }
+                }
+                .onAppear {
+                    guard model.windows.indices.contains(model.selectedIndex) else { return }
+                    proxy.scrollTo(model.windows[model.selectedIndex].id, anchor: .center)
+                }
                 }
             }
         }
