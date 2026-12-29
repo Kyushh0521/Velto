@@ -526,6 +526,10 @@ final class AltTabSwitcherController {
     private var isActive = false
     private var isLoading = false
     private var pendingCommit = false
+    /// 面板弹出瞬间鼠标位置；鼠标未真正移动前，悬停不改变键盘选中。
+    private var mouseLocationAtShow: CGPoint?
+    /// 加载完成前点按 Tab 的次数，加载后补上。
+    private var pendingCycles = 0
     private var loadTask: Task<Void, Never>?
     private var excludedBundleIdentifiers: Set<String> = []
 
@@ -691,6 +695,8 @@ final class AltTabSwitcherController {
         isActive = true
         isLoading = true
         pendingCommit = false
+        pendingCycles = 0
+        mouseLocationAtShow = nil
         model.query = ""
         model.windows = []
         model.selectedIndex = 0
@@ -717,6 +723,11 @@ final class AltTabSwitcherController {
             self.model.selectedIndex = SwitcherSelection.initialIndex(
                 count: windows.count, reverse: reverse
             )
+            for _ in 0..<self.pendingCycles {
+                self.cycle(reverse: false)
+            }
+            self.pendingCycles = 0
+            self.mouseLocationAtShow = NSEvent.mouseLocation
             self.showPanel()
 
             if self.pendingCommit {
@@ -745,7 +756,10 @@ final class AltTabSwitcherController {
     }
 
     private func cycle(reverse: Bool) {
-        guard !isLoading else { return }
+        guard !isLoading else {
+            if !reverse { pendingCycles += 1 }
+            return
+        }
         model.selectedIndex = SwitcherSelection.moved(
             current: model.selectedIndex,
             count: model.visibleWindows.count,
@@ -809,7 +823,15 @@ final class AltTabSwitcherController {
                 self.catalog.raise(window)
             },
             onHoverIndex: { [weak self] index in
-                self?.model.selectedIndex = index
+                guard let self else { return }
+                if let shownAt = self.mouseLocationAtShow {
+                    let now = NSEvent.mouseLocation
+                    if hypot(now.x - shownAt.x, now.y - shownAt.y) < 6 {
+                        return
+                    }
+                    self.mouseLocationAtShow = nil
+                }
+                self.model.selectedIndex = index
             }
         )
         panel.contentView = NSHostingView(rootView: view)
