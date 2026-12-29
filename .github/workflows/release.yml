@@ -52,7 +52,11 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           APP=DerivedData/Build/Products/Release/Velto.app
-          codesign --force --deep --sign - "$APP"
+          # 固定 designated requirement 只认 bundle ID：ad-hoc 签名每次构建哈希都变，
+          # 默认 DR 会让辅助功能/屏幕录制授权在每次更新后失效；固定 DR 后授权跨版本保留。
+          codesign --force --deep --sign - \
+            --requirements '=designated => identifier "com.winstonlab.velto"' "$APP"
+          codesign -d -r- "$APP"
           ditto -c -k --keepParent "$APP" "Velto-${TAG}-macos.zip"
           mkdir -p dmg-root
           cp -R "$APP" dmg-root/

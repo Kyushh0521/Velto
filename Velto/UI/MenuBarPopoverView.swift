@@ -32,6 +32,7 @@ struct MenuBarPopoverView: View {
         }
         .padding(12)
         .frame(width: 288)
+        .background(.regularMaterial)
         .onAppear {
             appState.refreshPermissionStatus()
         }

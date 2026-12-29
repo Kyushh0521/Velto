@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.3 — 2026-12-29
+- Permissions survive updates: the app is signed with a fixed designated requirement (bundle ID only), so Accessibility/Screen Recording grants no longer reset on every update
+- Fixed the transparent frame around the menu bar popover
+- 授权跨版本保留（固定签名 designated requirement）；修复菜单栏弹出面板的透明外框
+
 ## v1.3.2 — 2026-12-29
 - Right/middle-click on a Dock icon hides the preview and suppresses it until the mouse leaves the icon, so the Dock context menu is never covered
 - Accessibility warning after updates: explains the stale-grant cause and adds a one-click reset & re-grant button
