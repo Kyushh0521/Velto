@@ -111,6 +111,7 @@ final class WindowSwitcherModel {
     var thumbnails: [CGWindowID: CGImage] = [:]
     var selectedIndex: Int = 0
     var query: String = ""
+    var groupByApp: Bool = true
 
     var visibleWindows: [WindowDescriptor] {
         SwitcherSelection.filtered(windows, query: query)
@@ -322,6 +323,10 @@ struct WindowSwitcherView: View {
 
     /// 可见窗口按应用分组（顺序与模型一致，选中下标保持全局）。
     private var groupedWindows: [WindowGroup] {
+        guard model.groupByApp else {
+            let items = model.visibleWindows.enumerated().map { (index: $0.offset, window: $0.element) }
+            return items.isEmpty ? [] : [WindowGroup(appName: "", icon: nil, items: items)]
+        }
         var order: [String] = []
         var buckets: [String: [(index: Int, window: WindowDescriptor)]] = [:]
         for (index, window) in model.visibleWindows.enumerated() {
@@ -369,6 +374,7 @@ struct WindowSwitcherView: View {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(groupedWindows, id: \.appName) { group in
                             VStack(alignment: .leading, spacing: 6) {
+                                if !group.appName.isEmpty {
                                 HStack(spacing: 5) {
                                     if let icon = group.icon {
                                         Image(nsImage: icon)
@@ -378,6 +384,7 @@ struct WindowSwitcherView: View {
                                     Text(group.appName)
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
+                                }
                                 }
                                 LazyVGrid(
                                     columns: [GridItem(

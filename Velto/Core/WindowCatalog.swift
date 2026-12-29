@@ -534,12 +534,6 @@ final class WindowThumbnailService {
         return results
     }
 
-    func invalidateCache() {
-        imageCache.removeAll()
-        cachedSCWindows.removeAll()
-        cacheTimestamp = .distantPast
-    }
-
     private func pruneImageCache() {
         // 按 TTL 与数量上限清理：保留最近捕获的帧，跨应用重复悬停也能秒显。
         let now = Date()

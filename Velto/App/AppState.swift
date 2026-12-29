@@ -339,11 +339,6 @@ final class AppState {
         startPermissionPolling()
     }
 
-    func openAccessibilitySettings() {
-        AccessibilityPermission.openSystemSettings()
-        startPermissionPolling()
-    }
-
     // ========================================================================
     // GitHub Release 实时检查更新与一键更新
     // ========================================================================

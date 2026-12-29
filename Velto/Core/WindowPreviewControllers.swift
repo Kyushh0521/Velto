@@ -65,6 +65,57 @@ enum ScreenCoordinateConverter {
 }
 
 // ============================================================================
+// 事件监听助手：统一 CGEventTap 的创建、启用与拆除
+// ============================================================================
+
+@MainActor
+final class EventTapHandle {
+    private var tap: CFMachPort?
+    private var runLoopSource: CFRunLoopSource?
+
+    @discardableResult
+    func install(
+        mask: CGEventMask,
+        callback: CGEventTapCallBack,
+        userInfo: UnsafeMutableRawPointer
+    ) -> Bool {
+        guard tap == nil else { return true }
+        guard let newTap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: callback,
+            userInfo: userInfo
+        ) else { return false }
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, newTap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: newTap, enable: true)
+        tap = newTap
+        runLoopSource = source
+        return true
+    }
+
+    func reenableIfDisabled() {
+        if let tap {
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
+    }
+
+    func remove() {
+        if let tap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+        }
+        if let runLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+        }
+        tap = nil
+        runLoopSource = nil
+    }
+}
+
+// ============================================================================
 // 面板动画：淡入 + 轻微缩放（frame 内缩展开），可由设置关闭
 // ============================================================================
 
@@ -140,8 +191,7 @@ final class DockPreviewController {
 
     /// 排除名单（与点击最小化、切换器共用同一份）。
     private var excludedBundleIdentifiers: Set<String> = []
-    private var keyEventTap: CFMachPort?
-    private var keyRunLoopSource: CFRunLoopSource?
+    private let keyEventTap = EventTapHandle()
 
     init(catalog: WindowCatalog, thumbnailService: WindowThumbnailService) {
         self.catalog = catalog
@@ -333,34 +383,15 @@ final class DockPreviewController {
     // ------------------------------------------------------------------------
 
     private func startKeyboardNavigation() {
-        guard keyEventTap == nil else { return }
-        let mask = CGEventMask(1) << CGEventType.keyDown.rawValue
-        let userInfo = Unmanaged.passUnretained(self).toOpaque()
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
+        keyEventTap.install(
+            mask: CGEventMask(1) << CGEventType.keyDown.rawValue,
             callback: Self.keyEventTapCallback,
-            userInfo: userInfo
-        ) else { return }
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        keyEventTap = tap
-        keyRunLoopSource = source
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        )
     }
 
     private func stopKeyboardNavigation() {
-        if let tap = keyEventTap {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            CFMachPortInvalidate(tap)
-        }
-        if let source = keyRunLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-        }
-        keyEventTap = nil
-        keyRunLoopSource = nil
+        keyEventTap.remove()
     }
 
     private static let keyEventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
@@ -375,9 +406,7 @@ final class DockPreviewController {
 
     private func handlePreviewKey(type: CGEventType, keyCode: Int64) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let tap = keyEventTap {
-                CGEvent.tapEnable(tap: tap, enable: true)
-            }
+            keyEventTap.reenableIfDisabled()
             return false
         }
         guard type == .keyDown, panel?.isVisible == true, !model.windows.isEmpty else {
@@ -493,8 +522,7 @@ final class AltTabSwitcherController {
     private let model = WindowSwitcherModel()
     private var panel: WindowPreviewPanel?
 
-    private var eventTap: CFMachPort?
-    private var runLoopSource: CFRunLoopSource?
+    private let eventTap = EventTapHandle()
     private var isActive = false
     private var isLoading = false
     private var pendingCommit = false
@@ -536,38 +564,19 @@ final class AltTabSwitcherController {
     }
 
     private func installEventTapIfNeeded() {
-        guard eventTap == nil else { return }
         let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue)
             | (CGEventMask(1) << CGEventType.flagsChanged.rawValue)
-        let userInfo = Unmanaged.passUnretained(self).toOpaque()
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
+        if !eventTap.install(
+            mask: mask,
             callback: Self.eventTapCallback,
-            userInfo: userInfo
-        ) else {
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) {
             Self.logger.error("Alt+Tab 事件监听创建失败")
-            return
         }
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        eventTap = tap
-        runLoopSource = source
     }
 
     private func removeEventTap() {
-        if let tap = eventTap {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            CFMachPortInvalidate(tap)
-        }
-        if let source = runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-        }
-        eventTap = nil
-        runLoopSource = nil
+        eventTap.remove()
     }
 
     /// 返回 true 表示吞掉该事件（切换器激活期间的 Tab/Esc/搜索输入不应落到前台应用）。
@@ -602,9 +611,7 @@ final class AltTabSwitcherController {
         characters: String
     ) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let tap = eventTap {
-                CGEvent.tapEnable(tap: tap, enable: true)
-            }
+            eventTap.reenableIfDisabled()
             return false
         }
 
@@ -691,7 +698,7 @@ final class AltTabSwitcherController {
             if currentAppOnly, let frontmostPID {
                 windows = windows.filter { $0.processIdentifier == frontmostPID }
             }
-            windows = customization.limited(Self.groupedByApp(windows))
+            windows = customization.limited(customization.switcherGroupByApp ? Self.groupedByApp(windows) : windows)
             guard !Task.isCancelled, self.isActive else { return }
             self.isLoading = false
             guard !windows.isEmpty else {
@@ -699,6 +706,7 @@ final class AltTabSwitcherController {
                 return
             }
             self.model.windows = windows
+            self.model.groupByApp = self.customization.switcherGroupByApp
             self.model.thumbnails = self.thumbnailService.cachedThumbnails(for: windows)
             self.model.selectedIndex = SwitcherSelection.initialIndex(
                 count: windows.count, reverse: reverse

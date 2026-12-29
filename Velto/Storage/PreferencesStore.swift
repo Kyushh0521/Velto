@@ -41,6 +41,7 @@ final class PreferencesStore {
         static let previewRefreshRate = "velto.previewRefreshRate"
         static let switcherModifier = "velto.switcherModifier"
         static let panelAnimationEnabled = "velto.panelAnimationEnabled"
+        static let switcherGroupByApp = "velto.switcherGroupByApp"
     }
 
     private let defaults: UserDefaults
@@ -203,6 +204,9 @@ final class PreferencesStore {
             if defaults.object(forKey: Key.panelAnimationEnabled) != nil {
                 value.panelAnimationEnabled = defaults.bool(forKey: Key.panelAnimationEnabled)
             }
+            if defaults.object(forKey: Key.switcherGroupByApp) != nil {
+                value.switcherGroupByApp = defaults.bool(forKey: Key.switcherGroupByApp)
+            }
             return value
         }
         set {
@@ -212,6 +216,7 @@ final class PreferencesStore {
             defaults.set(newValue.refreshRate.rawValue, forKey: Key.previewRefreshRate)
             defaults.set(newValue.switcherModifier.rawValue, forKey: Key.switcherModifier)
             defaults.set(newValue.panelAnimationEnabled, forKey: Key.panelAnimationEnabled)
+            defaults.set(newValue.switcherGroupByApp, forKey: Key.switcherGroupByApp)
         }
     }
 

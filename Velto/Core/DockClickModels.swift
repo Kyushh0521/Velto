@@ -271,6 +271,8 @@ struct PreviewCustomization: Sendable, Equatable {
     var switcherModifier: SwitcherModifier = .option
     /// 预览/切换面板淡入+轻微缩放动画。
     var panelAnimationEnabled: Bool = true
+    /// 切换器是否按应用分组显示。
+    var switcherGroupByApp: Bool = true
 
     func limited<T>(_ items: [T]) -> [T] {
         maxThumbnails > 0 ? Array(items.prefix(maxThumbnails)) : items
