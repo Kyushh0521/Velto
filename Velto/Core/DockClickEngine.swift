@@ -36,7 +36,7 @@ final class DockClickEngine {
     private var pendingMiddleExecutionTask: Task<Void, Never>?
     private var minimizeAllTask: Task<Void, Never>?
 
-    /// 登记由 ClickAgain 最小化的窗口，用于“再次点击 Dock 图标时一次性全部还原”。
+    /// 登记由 Velto 最小化的窗口，用于“再次点击 Dock 图标时一次性全部还原”。
     private struct RestorableApp {
         var snapshot: RunningAppSnapshot
         var windows: [AXUIElement]
@@ -535,7 +535,7 @@ final class DockClickEngine {
     // 最小化窗口登记与还原
     // ========================================================================
 
-    /// 评估被忽略的 Dock 按下是否命中“存在 ClickAgain 最小化窗口”的应用图标。
+    /// 评估被忽略的 Dock 按下是否命中“存在 Velto 最小化窗口”的应用图标。
     private func evaluateRestoreCandidate(
         location: CGPoint,
         timestamp: TimeInterval,
@@ -596,7 +596,7 @@ final class DockClickEngine {
         }
     }
 
-    /// 登记新一批由 ClickAgain 最小化的窗口；同一应用重复触发时合并追加并刷新快照。
+    /// 登记新一批由 Velto 最小化的窗口；同一应用重复触发时合并追加并刷新快照。
     private func registerMinimizedWindows(_ windows: [AXUIElement], snapshot: RunningAppSnapshot) {
         guard !windows.isEmpty else { return }
 

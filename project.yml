@@ -14,11 +14,11 @@ settings:
     ENABLE_HARDENED_RUNTIME: YES
 
 targets:
-  ClickAgain:
+  Velto:
     type: application
     platform: macOS
     sources:
-      - path: ClickAgain
+      - path: Velto
         excludes:
           - "**/*.md"
       - path: NOTICE
@@ -28,10 +28,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.winstonlab.velto
-        PRODUCT_MODULE_NAME: ClickAgain
+        PRODUCT_MODULE_NAME: Velto
         PRODUCT_NAME: Velto
-        INFOPLIST_FILE: ClickAgain/Resources/Info.plist
-        CODE_SIGN_ENTITLEMENTS: ClickAgain/Resources/ClickAgain.entitlements
+        INFOPLIST_FILE: Velto/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Velto/Resources/Velto.entitlements
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -45,7 +45,7 @@ targets:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
           ENABLE_HARDENED_RUNTIME: YES
     info:
-      path: ClickAgain/Resources/Info.plist
+      path: Velto/Resources/Info.plist
       properties:
         CFBundleDevelopmentRegion: zh_CN
         CFBundleDisplayName: Velto
@@ -58,15 +58,15 @@ targets:
         NSScreenCaptureUsageDescription: "Velto 需要屏幕录制权限来在 Dock 悬停预览与 ⌥Tab 切换器中显示窗口的实时画面。"
         NSHumanReadableCopyright: "Copyright © 2026 QingTengStudio. All rights reserved."
 
-  ClickAgainTests:
+  VeltoTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: ClickAgainTests
+      - path: VeltoTests
         excludes:
           - "**/*.md"
     dependencies:
-      - target: ClickAgain
+      - target: Velto
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.winstonlab.velto.tests

@@ -181,7 +181,7 @@ enum ClickDecisionPolicy {
     // ========================================================================
 
     /// 允许进入“还原候选”评估的忽略原因：本次点击不会触发收起动作，
-    /// 但被点击的应用可能带有 ClickAgain 最小化的窗口，应进入还原跟踪。
+    /// 但被点击的应用可能带有 Velto 最小化的窗口，应进入还原跟踪。
     static let restoreEligibleReasons: Set<IgnoreReason> = [
         .notFrontmostApp,
         .noVisibleWindow,
@@ -189,7 +189,7 @@ enum ClickDecisionPolicy {
     ]
 
     /// 评估一次被忽略的 Dock 按下是否应进入“还原全部窗口”候选跟踪。
-    /// 仅当被点击图标对应的应用存在 ClickAgain 登记的最小化窗口时成立。
+    /// 仅当被点击图标对应的应用存在 Velto 登记的最小化窗口时成立。
     static func evaluateRestoreMouseDown(
         location: CGPoint,
         timestamp: TimeInterval,

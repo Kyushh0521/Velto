@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # [INPUT]: 依赖 scripts/build.sh、scripts/generate_dmg_background.swift、create-dmg、codesign、asc notarization 与 xcrun stapler
-# [OUTPUT]: 生成经 Developer ID 签名与 Apple 公证装订的高级简洁 2x Retina 安装包 dist/ClickAgain-<version>.dmg
+# [OUTPUT]: 生成经 Developer ID 签名与 Apple 公证装订的高级简洁 2x Retina 安装包 dist/Velto-<version>.dmg
 # [POS]: scripts 模块的发布打包脚本，产出通过 Gatekeeper 校验的正式 macOS DMG 安装包
 # [PROTOCOL]: Update this header on change, then check GEMINI.md
 
@@ -42,24 +42,24 @@ if [[ "$UNIVERSAL_FLAG" -eq 1 ]]; then
 fi
 ./scripts/build.sh "${BUILD_FLAGS[@]}"
 
-APP_PATH="$ROOT_DIR/dist/ClickAgain.app"
+APP_PATH="$ROOT_DIR/dist/Velto.app"
 VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Contents/Info.plist")"
 ICON_SRC="$APP_PATH/Contents/Resources/AppIcon.icns"
-FINAL_DMG="$ROOT_DIR/dist/ClickAgain-${VERSION}.dmg"
+FINAL_DMG="$ROOT_DIR/dist/Velto-${VERSION}.dmg"
 
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/clickagain-dmg.XXXXXX")"
+TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/velto-dmg.XXXXXX")"
 STAGING_DIR="$TMP_ROOT/staging"
 BG_IMAGE="$TMP_ROOT/dmg-background.png"
-APP_ZIP="$TMP_ROOT/ClickAgain-${VERSION}.zip"
+APP_ZIP="$TMP_ROOT/Velto-${VERSION}.zip"
 
 cleanup() {
   rm -rf "$TMP_ROOT"
 }
 trap cleanup EXIT
 
-# 2. 若启用公证：先对 ClickAgain.app 提交 Apple 公证并装订票据（确保离线拷贝也能通过 Gatekeeper）
+# 2. 若启用公证：先对 Velto.app 提交 Apple 公证并装订票据（确保离线拷贝也能通过 Gatekeeper）
 if [[ "$NOTARIZE_FLAG" -eq 1 ]]; then
-  echo "正在打包 ClickAgain.app 并提交 Apple 公证..."
+  echo "正在打包 Velto.app 并提交 Apple 公证..."
   ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$APP_ZIP"
   asc notarization submit --file "$APP_ZIP" --wait
   xcrun stapler staple "$APP_PATH"
@@ -71,11 +71,11 @@ fi
 echo "正在生成高级简洁 DMG 背景图..."
 swift "$ROOT_DIR/scripts/generate_dmg_background.swift" "$BG_IMAGE"
 
-# 4. 准备干净的源目录（仅放已装订票据的 ClickAgain.app）
+# 4. 准备干净的源目录（仅放已装订票据的 Velto.app）
 mkdir -p "$STAGING_DIR"
-ditto "$APP_PATH" "$STAGING_DIR/ClickAgain.app"
+ditto "$APP_PATH" "$STAGING_DIR/Velto.app"
 
-for vol in /Volumes/ClickAgain*(N); do
+for vol in /Volumes/Velto*(N); do
   hdiutil detach "$vol" -force >/dev/null 2>&1 || true
 done
 
@@ -87,15 +87,15 @@ rm -f "$FINAL_DMG"
 #     实测须与方片光学中心 170/470 x 150 对齐，标签落于方片下缘留白内）
 echo "正在构建精致排版 DMG 镜像..."
 create-dmg \
-  --volname "ClickAgain" \
+  --volname "Velto" \
   --volicon "$ICON_SRC" \
   --background "$BG_IMAGE" \
   --window-pos 280 200 \
   --window-size 640 400 \
   --icon-size 96 \
   --text-size 12 \
-  --icon "ClickAgain.app" 170 150 \
-  --hide-extension "ClickAgain.app" \
+  --icon "Velto.app" 170 150 \
+  --hide-extension "Velto.app" \
   --app-drop-link 470 150 \
   --no-internet-enable \
   --format UDZO \

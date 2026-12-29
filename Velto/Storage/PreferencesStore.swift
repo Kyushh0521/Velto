@@ -126,7 +126,7 @@ final class PreferencesStore {
         set { defaults.set(newValue, forKey: Key.middleClickNewWindowEnabled) }
     }
 
-    /// 菜单栏常驻图标风格（默认使用 ClickAgain 经典图标，可切换为 iPhone Duo 融合信号图标）。
+    /// 菜单栏常驻图标风格（默认使用 Velto 经典图标，可切换为 iPhone Duo 融合信号图标）。
     var menuBarIconStyle: MenuBarIconStyle {
         get {
             guard let raw = defaults.string(forKey: Key.menuBarIconStyle),

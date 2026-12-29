@@ -1,11 +1,11 @@
-// [INPUT]: 依赖 Testing 框架、Foundation 与 @testable import ClickAgain/ReleaseUpdater
+// [INPUT]: 依赖 Testing 框架、Foundation 与 @testable import Velto/ReleaseUpdater
 // [OUTPUT]: 验证 SemanticVersion 解析比较、GitHub Release JSON 解码与版本更新判定逻辑
-// [POS]: ClickAgainTests 模块的在线更新单元测试集
+// [POS]: VeltoTests 模块的在线更新单元测试集
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import Foundation
 import Testing
-@testable import ClickAgain
+@testable import Velto
 
 @Suite("ReleaseUpdater 版本解析与更新判定")
 struct ReleaseUpdaterTests {
@@ -33,7 +33,7 @@ struct ReleaseUpdaterTests {
         let json = """
         {
           "tag_name": "v1.0.2",
-          "name": "ClickAgain v1.0.2",
+          "name": "Velto v1.0.2",
           "body": "新增一键更新与界面优化",
           "html_url": "https://github.com/qingtengCHINA/ClickAgain/releases/tag/v1.0.2",
           "published_at": "2026-12-03T14:00:00Z",
@@ -44,7 +44,7 @@ struct ReleaseUpdaterTests {
               "size": 128
             },
             {
-              "name": "ClickAgain-1.0.2.dmg",
+              "name": "Velto-1.0.2.dmg",
               "browser_download_url": "https://github.com/qingtengCHINA/ClickAgain/releases/download/v1.0.2/ClickAgain-1.0.2.dmg",
               "size": 2400000
             }
@@ -54,12 +54,12 @@ struct ReleaseUpdaterTests {
 
         let release = try ReleaseUpdater.decodeRelease(from: Data(json.utf8))
         #expect(release.tagName == "v1.0.2")
-        #expect(release.preferredDMGAsset?.name == "ClickAgain-1.0.2.dmg")
+        #expect(release.preferredDMGAsset?.name == "Velto-1.0.2.dmg")
 
         let currentOld = SemanticVersion(major: 1, minor: 0, patch: 1)
         let update = try #require(try ReleaseUpdater.evaluate(release: release, currentVersion: currentOld))
         #expect(update.version == SemanticVersion(major: 1, minor: 0, patch: 2))
-        #expect(update.dmgAssetName == "ClickAgain-1.0.2.dmg")
+        #expect(update.dmgAssetName == "Velto-1.0.2.dmg")
         #expect(update.dmgSizeBytes == 2_400_000)
 
         let currentSame = SemanticVersion(major: 1, minor: 0, patch: 2)

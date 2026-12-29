@@ -18,8 +18,8 @@ jobs:
         run: |
           set -o pipefail
           if ! xcodebuild \
-            -project ClickAgain.xcodeproj \
-            -scheme ClickAgain \
+            -project Velto.xcodeproj \
+            -scheme Velto \
             -configuration Release \
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO \
@@ -34,8 +34,8 @@ jobs:
         run: |
           set -o pipefail
           if ! xcodebuild \
-            -project ClickAgain.xcodeproj \
-            -scheme ClickAgain \
+            -project Velto.xcodeproj \
+            -scheme Velto \
             -configuration Debug \
             -derivedDataPath DerivedData \
             -destination 'platform=macOS' \

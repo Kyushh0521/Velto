@@ -528,7 +528,7 @@ final class WindowController {
         return (records.count, windowCount, records)
     }
 
-    /// 并发还原一组由 ClickAgain 最小化的窗口；已被手动还原、已关闭或暂不可写的窗口自动跳过。
+    /// 并发还原一组由 Velto 最小化的窗口；已被手动还原、已关闭或暂不可写的窗口自动跳过。
     func restoreMinimizedWindows(_ windows: [AXUIElement]) async -> Int {
         await WindowAccessBridge.restoreWindowsTogether(
             windows.map(WindowAccessBridge.WindowBox.init)

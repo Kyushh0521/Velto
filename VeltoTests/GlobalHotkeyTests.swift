@@ -1,12 +1,12 @@
-// [INPUT]: 依赖 Testing 框架、Carbon.HIToolbox (kVK 键码与修饰键常量) 与 @testable import ClickAgain
+// [INPUT]: 依赖 Testing 框架、Carbon.HIToolbox (kVK 键码与修饰键常量) 与 @testable import Velto
 // [OUTPUT]: 验证 GlobalHotkeyPreset 键码/修饰键映射、展示符号唯一性与全部最小化快捷键偏好持久化默认值
-// [POS]: ClickAgainTests 模块的全局热键单元测试集
+// [POS]: VeltoTests 模块的全局热键单元测试集
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import Carbon.HIToolbox
 import Foundation
 import Testing
-@testable import ClickAgain
+@testable import Velto
 
 // ============================================================================
 // 全部最小化快捷键预设单元测试

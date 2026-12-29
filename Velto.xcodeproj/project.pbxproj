@@ -17,7 +17,7 @@
 		4238FC20698E45D4356E8F11 /* StatusTrio-Apache-2.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = C3F46F21A6DB33BF59D52B94 /* StatusTrio-Apache-2.0.txt */; };
 		45124E05B6479B2520FC2634 /* ClickDecisionPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F857B5BF862A98D6BD0856E2 /* ClickDecisionPolicyTests.swift */; };
 		DC6395D4EFEE1E3637611D81 /* WindowPreviewLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125379208E8FC102C4CA5019 /* WindowPreviewLogicTests.swift */; };
-		4A8AF028E5A4BFE0E555C30E /* ClickAgainApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA965B4872F0E67E386751B /* ClickAgainApp.swift */; };
+		4A8AF028E5A4BFE0E555C30E /* VeltoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA965B4872F0E67E386751B /* VeltoApp.swift */; };
 		53D82F8FDB5ED0CB3DB2B8BA /* DockClickEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9950FF5C7B3FF183EDA3CBF3 /* DockClickEngine.swift */; };
 		548FD3CA8C7A7B5F5326DEC6 /* StatusTrioModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD57415E1402C51E06973FA /* StatusTrioModels.swift */; };
 		64CD047B4327F5489153C754 /* GlobalHotkeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D3F7D5180E0EE9BB3064BC /* GlobalHotkeyTests.swift */; };
@@ -46,7 +46,7 @@
 			containerPortal = B15850A51A7CAF80BE6A9B6B /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = E4603AB17D33047A002DD562;
-			remoteInfo = ClickAgain;
+			remoteInfo = Velto;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -61,7 +61,7 @@
 		4EA289ACC5EBA50C6FD876C7 /* NOTICE */ = {isa = PBXFileReference; path = NOTICE; sourceTree = "<group>"; };
 		576BE19609499D30B786F39C /* AccessibilityPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPermission.swift; sourceTree = "<group>"; };
 		57A0F37695C5468F2C86DFEA /* StatusBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBadgeView.swift; sourceTree = "<group>"; };
-		5AA4E06742DB24EB65579E7B /* ClickAgainTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClickAgainTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AA4E06742DB24EB65579E7B /* VeltoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VeltoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6CB2F6F6A0AEB969F584F0E1 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
 		6D1C1E1B0B0D6DD9CE16DE2B /* StatusTrioMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusTrioMonitor.swift; sourceTree = "<group>"; };
 		7019FCA9C1A4D7B578135757 /* GlobalHotkeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyCenter.swift; sourceTree = "<group>"; };
@@ -75,14 +75,14 @@
 		0D3799390C3426B87E5E0F6A /* WindowCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCatalog.swift; sourceTree = "<group>"; };
 		B809B66208324505F077AC2C /* MenuBarIconPickerSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconPickerSection.swift; sourceTree = "<group>"; };
 		B8DADEDFD173477CE65DFBAF /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
-		BAA965B4872F0E67E386751B /* ClickAgainApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickAgainApp.swift; sourceTree = "<group>"; };
+		BAA965B4872F0E67E386751B /* VeltoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VeltoApp.swift; sourceTree = "<group>"; };
 		BE690359B92C03CA492398D2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BFBA056A421FF8397D09AB7D /* ClickDecisionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickDecisionPolicy.swift; sourceTree = "<group>"; };
 		C15630774497E78C7270EEA7 /* MiddleClickAndIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleClickAndIconTests.swift; sourceTree = "<group>"; };
 		C3F46F21A6DB33BF59D52B94 /* StatusTrio-Apache-2.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "StatusTrio-Apache-2.0.txt"; sourceTree = "<group>"; };
 		D9D3F7D5180E0EE9BB3064BC /* GlobalHotkeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyTests.swift; sourceTree = "<group>"; };
 		EB996D4431D02724ADBD7EE9 /* DockClickModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockClickModels.swift; sourceTree = "<group>"; };
-		F1942421F075AFB853E210B3 /* ClickAgain.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClickAgain.entitlements; sourceTree = "<group>"; };
+		F1942421F075AFB853E210B3 /* Velto.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Velto.entitlements; sourceTree = "<group>"; };
 		F857B5BF862A98D6BD0856E2 /* ClickDecisionPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickDecisionPolicyTests.swift; sourceTree = "<group>"; };
 		125379208E8FC102C4CA5019 /* WindowPreviewLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPreviewLogicTests.swift; sourceTree = "<group>"; };
 		FCD57415E1402C51E06973FA /* StatusTrioModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusTrioModels.swift; sourceTree = "<group>"; };
@@ -122,7 +122,7 @@
 			isa = PBXGroup;
 			children = (
 				9DFAA50A6D5709E3250F0CCA /* Assets.xcassets */,
-				F1942421F075AFB853E210B3 /* ClickAgain.entitlements */,
+				F1942421F075AFB853E210B3 /* Velto.entitlements */,
 				BE690359B92C03CA492398D2 /* Info.plist */,
 			);
 			path = Resources;
@@ -132,8 +132,8 @@
 			isa = PBXGroup;
 			children = (
 				4EA289ACC5EBA50C6FD876C7 /* NOTICE */,
-				C76F1E37745137F80826E7E1 /* ClickAgain */,
-				AAC8A59EB48A0CC0EA2D6103 /* ClickAgainTests */,
+				C76F1E37745137F80826E7E1 /* Velto */,
+				AAC8A59EB48A0CC0EA2D6103 /* VeltoTests */,
 				D0B5D870C7DB9630E6E4314B /* THIRD_PARTY_LICENSES */,
 				D6F3C67B255877061E7EBB46 /* Products */,
 			);
@@ -159,7 +159,7 @@
 			path = Core;
 			sourceTree = "<group>";
 		};
-		AAC8A59EB48A0CC0EA2D6103 /* ClickAgainTests */ = {
+		AAC8A59EB48A0CC0EA2D6103 /* VeltoTests */ = {
 			isa = PBXGroup;
 			children = (
 				F857B5BF862A98D6BD0856E2 /* ClickDecisionPolicyTests.swift */,
@@ -168,20 +168,20 @@
 				C15630774497E78C7270EEA7 /* MiddleClickAndIconTests.swift */,
 				0B4446237902391C30C1AF54 /* ReleaseUpdaterTests.swift */,
 			);
-			path = ClickAgainTests;
+			path = VeltoTests;
 			sourceTree = "<group>";
 		};
 		B1EFAE6145EAC88B73111ED9 /* App */ = {
 			isa = PBXGroup;
 			children = (
 				B8DADEDFD173477CE65DFBAF /* AppState.swift */,
-				BAA965B4872F0E67E386751B /* ClickAgainApp.swift */,
+				BAA965B4872F0E67E386751B /* VeltoApp.swift */,
 				306D99AD75E817A4BBD2CF88 /* LaunchAtLoginManager.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
 		};
-		C76F1E37745137F80826E7E1 /* ClickAgain */ = {
+		C76F1E37745137F80826E7E1 /* Velto */ = {
 			isa = PBXGroup;
 			children = (
 				B1EFAE6145EAC88B73111ED9 /* App */,
@@ -190,7 +190,7 @@
 				1D883B629ACAB2D610B13F3F /* Storage */,
 				2EC46E34F3FA687FF8C6D11E /* UI */,
 			);
-			path = ClickAgain;
+			path = Velto;
 			sourceTree = "<group>";
 		};
 		D0B5D870C7DB9630E6E4314B /* THIRD_PARTY_LICENSES */ = {
@@ -205,7 +205,7 @@
 			isa = PBXGroup;
 			children = (
 				885F1EF93157589757F9D609 /* Velto.app */,
-				5AA4E06742DB24EB65579E7B /* ClickAgainTests.xctest */,
+				5AA4E06742DB24EB65579E7B /* VeltoTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -213,9 +213,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		3738DCDC329D1F825101BD6E /* ClickAgainTests */ = {
+		3738DCDC329D1F825101BD6E /* VeltoTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9016B0329E8B7BE5ABFE9779 /* Build configuration list for PBXNativeTarget "ClickAgainTests" */;
+			buildConfigurationList = 9016B0329E8B7BE5ABFE9779 /* Build configuration list for PBXNativeTarget "VeltoTests" */;
 			buildPhases = (
 				967648D34716D127ABD77883 /* Sources */,
 			);
@@ -224,16 +224,16 @@
 			dependencies = (
 				9FF3C8769F2CC37648E88A36 /* PBXTargetDependency */,
 			);
-			name = ClickAgainTests;
+			name = VeltoTests;
 			packageProductDependencies = (
 			);
-			productName = ClickAgainTests;
-			productReference = 5AA4E06742DB24EB65579E7B /* ClickAgainTests.xctest */;
+			productName = VeltoTests;
+			productReference = 5AA4E06742DB24EB65579E7B /* VeltoTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		E4603AB17D33047A002DD562 /* ClickAgain */ = {
+		E4603AB17D33047A002DD562 /* Velto */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 415C04884DB60D65AF182CE4 /* Build configuration list for PBXNativeTarget "ClickAgain" */;
+			buildConfigurationList = 415C04884DB60D65AF182CE4 /* Build configuration list for PBXNativeTarget "Velto" */;
 			buildPhases = (
 				BBCC29ACB444A16824D04BE0 /* Sources */,
 				D5AD4A1039973F283A76C9C6 /* Resources */,
@@ -242,10 +242,10 @@
 			);
 			dependencies = (
 			);
-			name = ClickAgain;
+			name = Velto;
 			packageProductDependencies = (
 			);
-			productName = ClickAgain;
+			productName = Velto;
 			productReference = 885F1EF93157589757F9D609 /* Velto.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -266,7 +266,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 9DE4B6A00A9891611086193B /* Build configuration list for PBXProject "ClickAgain" */;
+			buildConfigurationList = 9DE4B6A00A9891611086193B /* Build configuration list for PBXProject "Velto" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -280,8 +280,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				E4603AB17D33047A002DD562 /* ClickAgain */,
-				3738DCDC329D1F825101BD6E /* ClickAgainTests */,
+				E4603AB17D33047A002DD562 /* Velto */,
+				3738DCDC329D1F825101BD6E /* VeltoTests */,
 			);
 		};
 /* End PBXProject section */
@@ -318,7 +318,7 @@
 			files = (
 				931A39E3B5D63BF7CB260815 /* AccessibilityPermission.swift in Sources */,
 				E955E22FD724C9E867DAA8A8 /* AppState.swift in Sources */,
-				4A8AF028E5A4BFE0E555C30E /* ClickAgainApp.swift in Sources */,
+				4A8AF028E5A4BFE0E555C30E /* VeltoApp.swift in Sources */,
 				28626BD3E6FFAAAC5B4F9BCE /* ClickDecisionPolicy.swift in Sources */,
 				53D82F8FDB5ED0CB3DB2B8BA /* DockClickEngine.swift in Sources */,
 				E7F79EBB0FA013A20C653F94 /* DockClickModels.swift in Sources */,
@@ -347,7 +347,7 @@
 /* Begin PBXTargetDependency section */
 		9FF3C8769F2CC37648E88A36 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = E4603AB17D33047A002DD562 /* ClickAgain */;
+			target = E4603AB17D33047A002DD562 /* Velto */;
 			targetProxy = A8E2D2322E63BCECE3AA76E4 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -358,17 +358,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = ClickAgain/Resources/ClickAgain.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Velto/Resources/Velto.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				INFOPLIST_FILE = ClickAgain/Resources/Info.plist;
+				INFOPLIST_FILE = Velto/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto;
-				PRODUCT_MODULE_NAME = ClickAgain;
+				PRODUCT_MODULE_NAME = Velto;
 				PRODUCT_NAME = Velto;
 				SDKROOT = macosx;
 			};
@@ -540,19 +540,19 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = ClickAgain/Resources/ClickAgain.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Velto/Resources/Velto.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = ClickAgain/Resources/Info.plist;
+				INFOPLIST_FILE = Velto/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.winstonlab.velto;
-				PRODUCT_MODULE_NAME = ClickAgain;
+				PRODUCT_MODULE_NAME = Velto;
 				PRODUCT_NAME = Velto;
 				SDKROOT = macosx;
 			};
@@ -561,7 +561,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		415C04884DB60D65AF182CE4 /* Build configuration list for PBXNativeTarget "ClickAgain" */ = {
+		415C04884DB60D65AF182CE4 /* Build configuration list for PBXNativeTarget "Velto" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				23E50EB75577F33FB5E9501D /* Debug */,
@@ -570,7 +570,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		9016B0329E8B7BE5ABFE9779 /* Build configuration list for PBXNativeTarget "ClickAgainTests" */ = {
+		9016B0329E8B7BE5ABFE9779 /* Build configuration list for PBXNativeTarget "VeltoTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C2AF2D09D8EB7DC97D9C221D /* Debug */,
@@ -579,7 +579,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		9DE4B6A00A9891611086193B /* Build configuration list for PBXProject "ClickAgain" */ = {
+		9DE4B6A00A9891611086193B /* Build configuration list for PBXProject "Velto" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				875A8FE6A902C6E571FE4B01 /* Debug */,

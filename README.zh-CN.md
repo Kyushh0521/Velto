@@ -60,14 +60,14 @@ Velto 不收集、不上传任何数据；窗口画面只在本机内存中用�
 ```bash
 git clone https://github.com/Kyushh0521/Velto.git
 cd Velto
-open ClickAgain.xcodeproj   # 选择 ClickAgain scheme 运行
+open Velto.xcodeproj   # 选择 Velto scheme 运行
 ```
 
 或命令行构建与测试：
 
 ```bash
-xcodebuild -project ClickAgain.xcodeproj -scheme ClickAgain -configuration Release build
-xcodebuild -project ClickAgain.xcodeproj -scheme ClickAgain -destination 'platform=macOS' test
+xcodebuild -project Velto.xcodeproj -scheme Velto -configuration Release build
+xcodebuild -project Velto.xcodeproj -scheme Velto -destination 'platform=macOS' test
 ```
 
 每次推送到 `main`，GitHub Actions 都会在 macOS runner 上自动编译、运行单元测试并打包 `Velto.app` 产物。

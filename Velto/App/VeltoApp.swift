@@ -1,5 +1,5 @@
 // [INPUT]: 依赖 SwiftUI、AppKit、App/AppState、UI/MenuBarPopoverView 与 UI/SettingsView
-// [OUTPUT]: 定义应用入口 ClickAgainApp（支持经典符号与 iPhone Duo 实时信号图标切换的 MenuBarExtra 菜单栏常驻与按需打开的设置窗口）
+// [OUTPUT]: 定义应用入口 VeltoApp（支持经典符号与 iPhone Duo 实时信号图标切换的 MenuBarExtra 菜单栏常驻与按需打开的设置窗口）
 // [POS]: App 模块的主入口点，装配全局 AppState 并声明应用全部 Scene
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
@@ -20,8 +20,8 @@ final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct ClickAgainApp: App {
-    static let settingsWindowID = "clickagain-settings"
+struct VeltoApp: App {
+    static let settingsWindowID = "velto-settings"
 
     @NSApplicationDelegateAdaptor(AppLifecycleDelegate.self) private var appDelegate
     @State private var appState = AppState()

@@ -1,12 +1,12 @@
-// [INPUT]: 依赖 Testing 框架与 @testable import ClickAgain 核心判定与持久化模块
+// [INPUT]: 依赖 Testing 框架与 @testable import Velto 核心判定与持久化模块
 // [OUTPUT]: 验证 ClickDecisionPolicy、三层应用匹配、边缘预过滤、最小化窗口还原判定与 PreferencesStore 的全部边界场景
-// [POS]: ClickAgainTests 单元测试模块的核心测试集
+// [POS]: VeltoTests 单元测试模块的核心测试集
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import CoreGraphics
 import Foundation
 import Testing
-@testable import ClickAgain
+@testable import Velto
 
 // ============================================================================
 // Dock 点击判定策略单元测试

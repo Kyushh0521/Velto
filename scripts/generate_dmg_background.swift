@@ -22,7 +22,7 @@ let pixelHeight = Int(logicalHeight * scale)
 // 与 package_dmg.sh 中 create-dmg 参数保持一致：
 //   --window-size 640 400（内容区 640x372）
 //   --icon-size 96
-//   --icon "ClickAgain.app" 170 150      （左：图标中心，实测 create-dmg 坐标为图标中心）
+//   --icon "Velto.app" 170 150      （左：图标中心，实测 create-dmg 坐标为图标中心）
 //   --app-drop-link 470 150              （右：Applications 别名图标中心）
 let tileSide: CGFloat = 148
 let tileRadius: CGFloat = 33

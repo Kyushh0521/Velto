@@ -6,7 +6,7 @@
 // Attribution:
 // Status Trio — Copyright 2026 lingyired (https://github.com/lingyired/status-trio)
 // Multi-style status icon model adapted under the Apache License, Version 2.0.
-// Modified for ClickAgain by QingTengStudio (2026).
+// Modified for Velto by QingTengStudio (2026).
 
 import Foundation
 

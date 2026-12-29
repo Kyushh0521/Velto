@@ -7,7 +7,7 @@
 // Status Trio — Copyright 2026 lingyired (https://github.com/lingyired/status-trio)
 // Icon geometry, ring shapes (circle / roundedSquare / square), footer styles (dots / arc),
 // and iPhone Duo combined status bar design adapted under the Apache License, Version 2.0.
-// Modified for ClickAgain by QingTengStudio (2026).
+// Modified for Velto by QingTengStudio (2026).
 
 import AppKit
 import CoreGraphics
@@ -191,7 +191,7 @@ enum StatusTrioIconRenderer {
             scale: safeScale,
             supersample: 2
         ) else {
-            let fallback = NSImage(systemSymbolName: "wifi", accessibilityDescription: "ClickAgain")
+            let fallback = NSImage(systemSymbolName: "wifi", accessibilityDescription: "Velto")
                 ?? NSImage(size: NSSize(width: safeSize, height: safeSize))
             fallback.isTemplate = true
             return fallback

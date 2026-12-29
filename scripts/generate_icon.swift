@@ -128,7 +128,7 @@ func renderIcon(pixelSize: Int) -> Data {
 // ============================================================================
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let assetsDir = root.appendingPathComponent("ClickAgain/Resources/Assets.xcassets")
+let assetsDir = root.appendingPathComponent("Velto/Resources/Assets.xcassets")
 let appIconDir = assetsDir.appendingPathComponent("AppIcon.appiconset")
 let accentDir = assetsDir.appendingPathComponent("AccentColor.colorset")
 

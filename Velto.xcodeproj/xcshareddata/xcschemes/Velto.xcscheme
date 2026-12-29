@@ -16,8 +16,8 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E4603AB17D33047A002DD562"
                BuildableName = "Velto.app"
-               BlueprintName = "ClickAgain"
-               ReferencedContainer = "container:ClickAgain.xcodeproj">
+               BlueprintName = "Velto"
+               ReferencedContainer = "container:Velto.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "3738DCDC329D1F825101BD6E"
-               BuildableName = "ClickAgainTests.xctest"
-               BlueprintName = "ClickAgainTests"
-               ReferencedContainer = "container:ClickAgain.xcodeproj">
+               BuildableName = "VeltoTests.xctest"
+               BlueprintName = "VeltoTests"
+               ReferencedContainer = "container:Velto.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -56,8 +56,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E4603AB17D33047A002DD562"
             BuildableName = "Velto.app"
-            BlueprintName = "ClickAgain"
-            ReferencedContainer = "container:ClickAgain.xcodeproj">
+            BlueprintName = "Velto"
+            ReferencedContainer = "container:Velto.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -73,8 +73,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E4603AB17D33047A002DD562"
             BuildableName = "Velto.app"
-            BlueprintName = "ClickAgain"
-            ReferencedContainer = "container:ClickAgain.xcodeproj">
+            BlueprintName = "Velto"
+            ReferencedContainer = "container:Velto.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

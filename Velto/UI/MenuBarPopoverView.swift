@@ -1,6 +1,6 @@
 // [INPUT]: 依赖 SwiftUI、AppKit、App/AppState、Core/ReleaseUpdater 与 StudioAttributionView
 // [OUTPUT]: 提供精简克制的苹果风格菜单栏弹出面板 MenuBarPopoverView（总开关、双模式选择卡片、按需权限/更新横幅、支持作者 GitHub Star 入口与偏好设置/退出）
-// [POS]: UI 模块的主交互入口，由 ClickAgainApp 的 MenuBarExtra 呈现
+// [POS]: UI 模块的主交互入口，由 VeltoApp 的 MenuBarExtra 呈现
 // [PROTOCOL]: Update this header on change, then check GEMINI.md
 
 import AppKit
@@ -326,7 +326,7 @@ struct MenuBarPopoverView: View {
     }
 
     private func openSettingsWindow() {
-        openWindow(id: ClickAgainApp.settingsWindowID)
+        openWindow(id: VeltoApp.settingsWindowID)
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }

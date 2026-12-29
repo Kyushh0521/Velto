@@ -60,14 +60,14 @@ Requires macOS 14+ and Xcode 16 (Swift 6):
 ```bash
 git clone https://github.com/Kyushh0521/Velto.git
 cd Velto
-open ClickAgain.xcodeproj   # run the ClickAgain scheme
+open Velto.xcodeproj   # run the Velto scheme
 ```
 
 Or from the command line:
 
 ```bash
-xcodebuild -project ClickAgain.xcodeproj -scheme ClickAgain -configuration Release build
-xcodebuild -project ClickAgain.xcodeproj -scheme ClickAgain -destination 'platform=macOS' test
+xcodebuild -project Velto.xcodeproj -scheme Velto -configuration Release build
+xcodebuild -project Velto.xcodeproj -scheme Velto -destination 'platform=macOS' test
 ```
 
 Every push to `main` is built and unit-tested on a macOS GitHub Actions runner, which also packages `Velto.app` as an artifact.

@@ -130,8 +130,8 @@ struct MouseDownRecord: Sendable, Equatable {
     let dockItem: DockItemInfo
 }
 
-/// 一次 Dock 点击“还原候选”的追踪记录：点击存在 ClickAgain 最小化窗口的应用图标时，
-/// 用于在抬起后一次性还原全部由 ClickAgain 最小化的窗口。
+/// 一次 Dock 点击“还原候选”的追踪记录：点击存在 Velto 最小化窗口的应用图标时，
+/// 用于在抬起后一次性还原全部由 Velto 最小化的窗口。
 struct RestoreCandidateRecord: Sendable, Equatable {
     let location: CGPoint
     let timestamp: TimeInterval
