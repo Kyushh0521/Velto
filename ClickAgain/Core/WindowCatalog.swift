@@ -344,7 +344,7 @@ final class WindowCatalog {
             }
         }
         // 距离过大且标题不符时视为无匹配，避免把截图错配到别的窗口。
-        if let bestIndex, bestScore > 400 {
+        if bestIndex != nil, bestScore > 400 {
             return nil
         }
         return bestIndex
@@ -352,12 +352,11 @@ final class WindowCatalog {
 
     private nonisolated static func frameDistance(_ lhs: CGRect, _ rhs: CGRect) -> Double {
         guard lhs != .zero, rhs != .zero else { return 10_000 }
-        return Double(
-            abs(lhs.origin.x - rhs.origin.x)
-                + abs(lhs.origin.y - rhs.origin.y)
-                + abs(lhs.width - rhs.width)
-                + abs(lhs.height - rhs.height)
-        )
+        let dx = Double(abs(lhs.origin.x - rhs.origin.x))
+        let dy = Double(abs(lhs.origin.y - rhs.origin.y))
+        let dw = Double(abs(lhs.width - rhs.width))
+        let dh = Double(abs(lhs.height - rhs.height))
+        return dx + dy + dw + dh
     }
 
     private nonisolated static func axWindowElements(ofApplication pid: pid_t) -> [AXUIElement] {
