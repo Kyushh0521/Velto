@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.4 — 2026-12-30
+- Phantom windows from apps like Quark （分享链接/照片查看器 never opened) no longer appear in previews/switcher: window filtering now uses the AltTab approach — CGSCopyWindowsWithOptionsAndTags enumerates truly visible windows across all Spaces, and created-but-hidden helper windows are dropped (minimized, hidden-app, and inactive native tab windows are kept)
+- 夸克网盘等应用未打开的幻影窗口（分享链接/照片查看器）不再出现在预览/切换器：改用 AltTab 的成熟过滤——以 CGSCopyWindowsWithOptionsAndTags 枚举所有桌面真正可见的窗口，已创建但隐藏的辅助窗被过滤（最小化、隐藏应用、非活动原生标签页保留）
+
 ## v1.5.3 — 2026-12-30
 - Switcher no longer flashes 3 columns before settling to 4: the panel now fades in without the scale animation (which briefly narrowed it below 4-column width) and layout completes at final size before first display
 - 切换器打开瞬间不再先 3 列后 4 列：面板改为只淡入不缩放（缩放期间宽度不足会少排一列），且显示前先按最终尺寸完成布局

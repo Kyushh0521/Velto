@@ -55,7 +55,8 @@ final class WindowCatalog {
         return Self.descriptors(
             for: app,
             cgEntries: cgEntries.entries,
-            onScreenIDs: cgEntries.onScreenIDs
+            onScreenIDs: cgEntries.onScreenIDs,
+            visibleIDs: Self.visibleWindowIDs()
         )
     }
 
@@ -77,15 +78,22 @@ final class WindowCatalog {
         let cgEntries = Self.cgWindowEntries()
         let entries = cgEntries.entries
         let onScreenIDs = cgEntries.onScreenIDs
+        let visibleIDs = Self.visibleWindowIDs()
 
         // 仅向并发任务传递 Sendable 基础值，AX 查询在任务内完成。
         struct AppSeed: Sendable {
             let pid: pid_t
             let name: String
             let bundleID: String?
+            let isHidden: Bool
         }
         let seeds = apps.map {
-            AppSeed(pid: $0.processIdentifier, name: $0.localizedName ?? "", bundleID: $0.bundleIdentifier)
+            AppSeed(
+                pid: $0.processIdentifier,
+                name: $0.localizedName ?? "",
+                bundleID: $0.bundleIdentifier,
+                isHidden: $0.isHidden
+            )
         }
         let cgByPID = Dictionary(grouping: entries, by: \.pid)
 
@@ -97,8 +105,10 @@ final class WindowCatalog {
                         pid: seed.pid,
                         appName: seed.name,
                         bundleID: seed.bundleID,
+                        appHidden: seed.isHidden,
                         cgEntries: appCGEntries,
-                        onScreenIDs: onScreenIDs
+                        onScreenIDs: onScreenIDs,
+                        visibleIDs: visibleIDs
                     )
                 }
             }
@@ -283,31 +293,53 @@ final class WindowCatalog {
 
 
     // ------------------------------------------------------------------------
-    // 窗口所属 Space 查询：无 Space 的窗口是隐藏辅助窗（如媒体查看器），
-    // 参考 DockDoor/AltTab 用 CGSCopySpacesForWindows 过滤。
+    // 可见窗口集合：参考 AltTab 用 CGSCopyWindowsWithOptionsAndTags 枚举
+    // 所有桌面上真正可见的窗口（普通/全屏/其它桌面都在内；最小化、隐藏
+    // 应用、已创建但未打开的辅助窗如夸克的分享链接/照片查看器不在内）。
     // ------------------------------------------------------------------------
 
     private typealias CGSMainConnectionIDFunc = @convention(c) () -> Int32
-    private typealias CGSCopySpacesForWindowsFunc = @convention(c) (Int32, Int32, CFArray) -> CFArray?
+    private typealias CGSCopyManagedDisplaySpacesFunc = @convention(c) (Int32) -> CFArray?
+    private typealias CGSCopyWindowsWithOptionsAndTagsFunc = @convention(c) (
+        Int32, UInt32, CFArray, UInt32,
+        UnsafeMutablePointer<UInt64>, UnsafeMutablePointer<UInt64>
+    ) -> CFArray?
 
-    nonisolated static func windowIDsWithSpace(_ ids: [CGWindowID]) -> Set<CGWindowID>? {
-        guard !ids.isEmpty,
-              let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+    /// 所有桌面上可见窗口的 ID 集合；私有 API 不可用时返回 nil（不过滤）。
+    nonisolated static func visibleWindowIDs() -> Set<CGWindowID>? {
+        guard let handle = dlopen(
+                "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW
+              ),
               let mainSym = dlsym(handle, "CGSMainConnectionID"),
-              let copySym = dlsym(handle, "CGSCopySpacesForWindows") else {
+              let spacesSym = dlsym(handle, "CGSCopyManagedDisplaySpaces"),
+              let windowsSym = dlsym(handle, "CGSCopyWindowsWithOptionsAndTags") else {
             return nil
         }
-        let mainConnection = unsafeBitCast(mainSym, to: CGSMainConnectionIDFunc.self)
-        let copySpaces = unsafeBitCast(copySym, to: CGSCopySpacesForWindowsFunc.self)
-        let cid = mainConnection()
-        var result: Set<CGWindowID> = []
-        for id in ids {
-            // 7 = all spaces mask used by DockDoor/AltTab
-            if let spaces = copySpaces(cid, 7, [id] as CFArray) as? [Any], !spaces.isEmpty {
-                result.insert(id)
+        let cid = unsafeBitCast(mainSym, to: CGSMainConnectionIDFunc.self)()
+        let copySpaces = unsafeBitCast(spacesSym, to: CGSCopyManagedDisplaySpacesFunc.self)
+        let copyWindows = unsafeBitCast(
+            windowsSym, to: CGSCopyWindowsWithOptionsAndTagsFunc.self
+        )
+        guard let displays = copySpaces(cid) as? [[String: Any]] else { return nil }
+        var spaceIDs: [NSNumber] = []
+        for display in displays {
+            for space in display["Spaces"] as? [[String: Any]] ?? [] {
+                if let id = (space["id64"] as? NSNumber) ?? (space["ManagedSpaceID"] as? NSNumber) {
+                    spaceIDs.append(id)
+                }
             }
         }
-        return result
+        guard !spaceIDs.isEmpty else { return nil }
+        var setTags: UInt64 = 0
+        var clearTags: UInt64 = 0
+        // options 2 = screenSaverLevel1000（AltTab 同款）；不带 invisible 选项，
+        // 返回的即真正可见的窗口。
+        guard let windows = copyWindows(
+            cid, 0, spaceIDs as CFArray, 2, &setTags, &clearTags
+        ) as? [NSNumber] else {
+            return nil
+        }
+        return Set(windows.map { CGWindowID($0.uint32Value) })
     }
 
     /// 当前空间存在可见普通窗口的进程集合（单次扫描，供批量最小化复用）。
@@ -339,14 +371,17 @@ final class WindowCatalog {
     private nonisolated static func descriptors(
         for app: NSRunningApplication,
         cgEntries: [CGWindowEntry],
-        onScreenIDs: Set<CGWindowID>
+        onScreenIDs: Set<CGWindowID>,
+        visibleIDs: Set<CGWindowID>?
     ) -> [WindowDescriptor] {
         descriptors(
             pid: app.processIdentifier,
             appName: app.localizedName ?? "",
             bundleID: app.bundleIdentifier,
+            appHidden: app.isHidden,
             cgEntries: cgEntries.filter { $0.pid == app.processIdentifier },
-            onScreenIDs: onScreenIDs
+            onScreenIDs: onScreenIDs,
+            visibleIDs: visibleIDs
         )
     }
 
@@ -354,13 +389,28 @@ final class WindowCatalog {
         pid: pid_t,
         appName: String,
         bundleID: String?,
+        appHidden: Bool,
         cgEntries: [CGWindowEntry],
-        onScreenIDs: Set<CGWindowID>
+        onScreenIDs: Set<CGWindowID>,
+        visibleIDs: Set<CGWindowID>?
     ) -> [WindowDescriptor] {
         let axWindows = axWindowElements(ofApplication: pid)
         guard !axWindows.isEmpty else {
-            // AX 不可用时退化为 CG 条目（无标题权限时标题为空，但仍可预览与激活应用）。
-            return cgEntries.map { entry in
+            // AX 不可用时退化为 CG 条目（无标题权限时标题为空，但仍可预览与激活应用）；
+            // 同样过滤未打开的隐藏辅助窗（与可见窗口同框的标签页保留）。
+            let entries: [CGWindowEntry]
+            if let visibleIDs, !appHidden {
+                let visibleFrames = cgEntries
+                    .filter { visibleIDs.contains($0.windowID) }
+                    .map(\.frame)
+                entries = cgEntries.filter { entry in
+                    visibleIDs.contains(entry.windowID)
+                        || visibleFrames.contains { frameDistance($0, entry.frame) < 2 }
+                }
+            } else {
+                entries = cgEntries
+            }
+            return entries.map { entry in
                 WindowDescriptor(
                     id: "cg-\(entry.windowID)",
                     cgWindowID: entry.windowID,
@@ -466,13 +516,19 @@ final class WindowCatalog {
                 axWindow: nil
             ))
         }
-        // 过滤无 Space 的隐藏辅助窗（媒体查看器等未打开却存在的窗口）；
-        // 最小化窗口保留（其 Space 查询可能为空）。
-        let cgIDs = result.compactMap(\.cgWindowID)
-        if let withSpace = windowIDsWithSpace(cgIDs) {
+        // 过滤已创建但未打开的隐藏辅助窗（夸克分享链接/照片查看器、媒体
+        // 查看器等）：不在可见集合内。最小化窗口与隐藏应用的窗口保留；
+        // 与可见窗口同框的是非活动原生标签页，同样保留。
+        if let visibleIDs {
+            let visibleFrames = result
+                .filter { $0.cgWindowID.map(visibleIDs.contains) ?? false }
+                .map(\.frame)
             result.removeAll { window in
-                guard let id = window.cgWindowID, !window.isMinimized else { return false }
-                return !withSpace.contains(id)
+                guard let id = window.cgWindowID, !window.isMinimized, !appHidden else {
+                    return false
+                }
+                if visibleIDs.contains(id) { return false }
+                return !visibleFrames.contains { frameDistance($0, window.frame) < 2 }
             }
         }
         return sortedForSwitcher(result)
