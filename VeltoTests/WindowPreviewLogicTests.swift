@@ -74,6 +74,12 @@ final class WindowPreviewLogicTests: XCTestCase {
         let inner = four.width - WindowPreviewLayout.panelPadding * 2
         let needed = 4 * WindowPreviewLayout.cardOuterWidth + 3 * WindowPreviewLayout.cardSpacing
         XCTAssertGreaterThanOrEqual(inner, needed)
+        // 最多显示三行：第 13 个窗口起面板不再变高，靠切换滚动定位。
+        let twelve = WindowPreviewLayout.switcherPanelSize(windowCount: 12, maxSize: maxSize)
+        let thirteen = WindowPreviewLayout.switcherPanelSize(windowCount: 13, maxSize: maxSize)
+        XCTAssertGreaterThan(twelve.height, five.height)
+        XCTAssertEqual(thirteen.height, twelve.height)
+        XCTAssertEqual(thirteen.width, twelve.width)
     }
 
     func testDockEdgeDetection() {

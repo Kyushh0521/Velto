@@ -1,8 +1,8 @@
 # Changelog
 
 ## v1.5.1 — 2026-12-30
-- Switcher panel sizing fixed: width now accounts for card padding and grows with window count up to 4 columns, height grows by rows (previously 4 windows showed only 3, the 4th hidden on a second row); selecting an off-screen window auto-scrolls it into view; scroll wheel now moves a full row at a time
-- 切换器面板尺寸修复：宽度计入卡片内边距并随窗口数增长（最多 4 列），高度随行数增长（此前 4 个窗口只显示 3 个，第 4 个藏在第二行）；选中未显示的窗口自动滚动到可见位置；滚轮改为按行滚动
+- Switcher panel sizing fixed: width now accounts for card padding and grows with window count up to 4 columns, height grows by rows (previously 4 windows showed only 3, the 4th hidden on a second row); selecting an off-screen window auto-scrolls it into view; panel shows at most 3 rows, further rows are reached by switching (auto-scrolls to that row); scroll wheel now moves a full row at a time
+- 切换器面板尺寸修复：宽度计入卡片内边距并随窗口数增长（最多 4 列），高度随行数增长（此前 4 个窗口只显示 3 个，第 4 个藏在第二行）；面板最多显示三行，更多行靠切换自动滚动定位；选中未显示的窗口自动滚动到可见位置；滚轮改为按行滚动
 
 ## v1.5.0 — 2026-12-30
 Consolidated release rolling up the rapid v1.4.1–v1.4.14 iterations.

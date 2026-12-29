@@ -57,11 +57,11 @@ enum WindowPreviewLayout {
     /// 卡片外框宽：缩略图宽 + 卡片左右内边距。
     static var cardOuterWidth: CGFloat { cardWidth + 12 }
 
-    /// 切换器面板尺寸：最多 4 列，宽度随列数、高度随行数自动增长，
-    /// 超出屏幕可用区域时封顶（内部滚动）。
+    /// 切换器面板尺寸：最多 4 列、最多显示 3 行，宽度随列数、高度随行数
+    /// 自动增长；超过 3 行的部分不显示，切换选中时自动滚动定位到那一行。
     static func switcherPanelSize(windowCount: Int, maxSize: CGSize) -> CGSize {
         let columns = switcherColumns(windowCount: windowCount, maxWidth: maxSize.width)
-        let rows = max(1, Int(ceil(Double(max(windowCount, 1)) / Double(columns))))
+        let rows = min(3, max(1, Int(ceil(Double(max(windowCount, 1)) / Double(columns)))))
         let width = CGFloat(columns) * cardOuterWidth + CGFloat(columns - 1) * cardSpacing
             + panelPadding * 2
         let rowHeight = cardThumbnailHeight + 34
