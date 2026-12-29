@@ -202,7 +202,7 @@ struct SettingsView: View {
                         Text(L10n.t("Screen Recording", "屏幕录制权限"))
                         Text(appState.hasScreenCapturePermission
                             ? L10n.t("Granted — live previews on", "已授权，预览显示实时画面")
-                            : L10n.t("Without it, previews show icons and titles only", "未授权时预览只显示应用图标与标题，仍可点击切换窗口"))
+                            : L10n.t("If the switch is already on, reset & re-grant, then relaunch Velto", "若开关已开启仍无画面，重置重新授权后重启 Velto"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -211,11 +211,23 @@ struct SettingsView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                     } else {
-                        Button(L10n.t("Request", "请求授权")) {
-                            appState.requestScreenCapturePermission()
-                        }
-                        Button(L10n.t("Open Settings", "打开系统设置")) {
-                            appState.openScreenCaptureSettings()
+                        VStack(alignment: .trailing, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Button(L10n.t("Request", "请求授权")) {
+                                    appState.requestScreenCapturePermission()
+                                }
+                                Button(L10n.t("Open Settings", "打开系统设置")) {
+                                    appState.openScreenCaptureSettings()
+                                }
+                            }
+                            HStack(spacing: 6) {
+                                Button(L10n.t("Reset & re-grant", "重置并重新授权")) {
+                                    appState.resetScreenRecordingPermission()
+                                }
+                                Button(L10n.t("Relaunch Velto", "重启 Velto")) {
+                                    appState.relaunchApp()
+                                }
+                            }
                         }
                     }
                 }

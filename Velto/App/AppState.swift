@@ -234,6 +234,34 @@ final class AppState {
         hasScreenCapturePermission = thumbnailService.hasScreenCapturePermission
     }
 
+    /// 重置屏幕录制授权并重新申请（更新后旧授权失效时用）。
+    func resetScreenRecordingPermission() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = [
+            "reset", "ScreenCapture",
+            Bundle.main.bundleIdentifier ?? "com.winstonlab.velto"
+        ]
+        try? process.run()
+        process.waitUntilExit()
+        _ = thumbnailService.requestScreenCapturePermission()
+        openScreenCaptureSettings()
+    }
+
+    /// 重启应用（屏幕录制权限在运行中开启后需重启才被进程识别）。
+    func relaunchApp() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(
+            at: Bundle.main.bundleURL,
+            configuration: configuration
+        ) { _, _ in
+            DispatchQueue.main.async {
+                NSApplication.shared.terminate(nil)
+            }
+        }
+    }
+
     func openScreenCaptureSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.6 — 2026-12-29
+- Screen Recording troubleshooting in Settings: reset & re-grant plus one-click relaunch (the permission only takes effect for a fresh process)
+- 设置中增加屏幕录制重置重新授权与一键重启（权限需新进程才生效）
+
 ## v1.3.5 — 2026-12-29
 - Menu bar popover stays while the mouse is over it and fades out automatically after the mouse leaves
 - Open-source credit now thanks QingTengStudio (ClickAgain) instead of Panstanic
