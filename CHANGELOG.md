@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.10 — 2026-12-29
+- Switcher lists only regular (Dock-visible) apps: background/accessory processes like loginwindow and MenuBarAgent are excluded
+- Cross-process duplicate windows (e.g. Shadowrocket appearing twice) are deduped by bundle ID + title
+- 切换器只显示常规应用，后台进程不再出现；跨进程同名窗口去重
+
 ## v1.3.9 — 2026-12-29
 - Menu bar popover auto-dismiss now closes only its own window, not the Settings window opened from it
 - 菜单面板自动关闭只关自身，不再误关设置窗口

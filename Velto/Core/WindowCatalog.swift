@@ -64,10 +64,10 @@ final class WindowCatalog {
     func allWindows(excludingBundleIdentifiers: Set<String> = []) async -> [WindowDescriptor] {
         let ownBundleID = Bundle.main.bundleIdentifier?.lowercased()
         let excluded = Set(excludingBundleIdentifiers.map { $0.lowercased() })
-        // 全部窗口：常规应用 + 带窗口的 accessory 应用（菜单栏工具等），
-        // 含最小化、其它桌面与已隐藏应用的窗口，与 Windows Alt+Tab 一致。
+        // 全部窗口：仅常规应用（Dock 中可见），含最小化、其它桌面与已隐藏窗口；
+        // 后台/accessory 进程（loginwindow、MenuBarAgent 等）不进切换器。
         let apps = NSWorkspace.shared.runningApplications.filter { app in
-            guard app.activationPolicy == .regular || app.activationPolicy == .accessory,
+            guard app.activationPolicy == .regular,
                   let bundleID = app.bundleIdentifier?.lowercased() else {
                 return false
             }
@@ -109,7 +109,27 @@ final class WindowCatalog {
             return collected
         }
 
-        return Self.sortedForSwitcher(perApp.flatMap { $0 })
+        // 同一应用可能有多个进程（如主进程 + 辅助进程）枚举出同名窗口，
+        // 按 bundleID + 标题去重，保留能截图/在屏幕上的那个。
+        var byKey: [String: WindowDescriptor] = [:]
+        var ordered: [WindowDescriptor] = []
+        for window in perApp.flatMap({ $0 }) {
+            let key = "\(window.bundleIdentifier?.lowercased() ?? window.appName)|\(window.title)"
+            if let existing = byKey[key] {
+                let existingScore = (existing.cgWindowID != nil ? 2 : 0) + (existing.isOnScreen ? 1 : 0)
+                let score = (window.cgWindowID != nil ? 2 : 0) + (window.isOnScreen ? 1 : 0)
+                if score > existingScore {
+                    byKey[key] = window
+                    if let index = ordered.firstIndex(where: { $0.id == existing.id }) {
+                        ordered[index] = window
+                    }
+                }
+            } else {
+                byKey[key] = window
+                ordered.append(window)
+            }
+        }
+        return Self.sortedForSwitcher(ordered)
     }
 
     /// 切换器排序：屏幕上可见窗口按 z-order 在前，最小化/其它空间窗口在后。
