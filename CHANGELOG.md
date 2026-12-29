@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.6 — 2026-12-29
+- Right/middle-click suppression no longer expires while the context menu is open; preview returns only after the mouse leaves the icon
+- 右键菜单期间预览抑制不自动过期，移开图标后才恢复
+
 ## v1.4.5 — 2026-12-29
 - Preview thumbnails follow DockDoor's approach: ScreenCaptureKit first, CGWindowListCreateImage fallback so minimized/off-screen windows also show their last frame instead of an icon
 - 预览缩略图参考 DockDoor：SC 优先、CGWindowListCreateImage 兜底，最小化/离屏窗口也有画面

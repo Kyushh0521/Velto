@@ -185,6 +185,8 @@ final class DockPreviewController {
     /// 右键/中键后抑制预览的图标，鼠标离开该图标后解除（避免挡住 Dock 右键菜单）。
     private var suppressedDockItemKey: String?
     private var suppressedAt: Date?
+    /// 右键/中键菜单期间抑制不自动过期，直到鼠标离开图标（菜单可能停留很久）。
+    private var suppressedUntilLeave = false
 
     var isEnabled = false {
         didSet {
@@ -216,6 +218,7 @@ final class DockPreviewController {
         guard let item, item.isApplicationDockItem, item.isRunning else {
             pendingDockItemKey = nil
             suppressedDockItemKey = nil
+            suppressedUntilLeave = false
             hoverTask?.cancel()
             scheduleHideIfMouseOutside(location: location)
             return
@@ -225,11 +228,15 @@ final class DockPreviewController {
         if key == suppressedDockItemKey {
             // 抑制只在短时间内有效：鼠标快速移动可能漏掉离开事件，
             // 过期后自动解除，避免之后悬停永远不显示。
+            if suppressedUntilLeave {
+                return
+            }
             if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 1.0 {
                 return
             }
             suppressedDockItemKey = nil
             suppressedAt = nil
+            suppressedUntilLeave = false
             pendingDockItemKey = nil
         }
         suppressedDockItemKey = nil
@@ -465,6 +472,7 @@ final class DockPreviewController {
             }
             suppressedDockItemKey = pendingDockItemKey
             suppressedAt = Date()
+            suppressedUntilLeave = type != .leftMouseDown
             hide()
             return false
         }
