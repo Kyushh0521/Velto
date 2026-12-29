@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.12 — 2026-12-30
+- Fixed menu bar popover not dismissing (regression from v1.4.9): clicking an option closes it immediately again, moving the mouse away closes it after 300ms; the popover window is now located reliably on each presentation and the status icon highlight is cleared manually
+- 修复菜单栏面板不消失（v1.4.9 引入的回归）：点击选项立刻消失，鼠标移开 300ms 后消失；面板窗口每次呈现时可靠定位，状态栏图标高亮手动清除
+
 ## v1.4.11 — 2026-12-30
 - Popover dismissal hardened: if toggling via the status item button does not close it, force-close the window and clear the icon highlight, so Settings and the popover never coexist
 - 面板关闭兜底：状态栏按钮收起失效时强制关窗并清除图标高亮，设置窗口与面板不再同时存在

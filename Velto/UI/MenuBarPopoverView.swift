@@ -36,6 +36,14 @@ struct MenuBarPopoverView: View {
         .padding(12)
         .frame(width: 288)
         .background(.regularMaterial)
+        // 每次呈现都重新拿到面板真实所在的窗口，避免引用到已关闭的旧窗口。
+        .background(PopoverWindowAccessor { window in
+            if popoverWindow !== window {
+                popoverWindow = window
+                window.backgroundColor = .windowBackgroundColor
+                window.isOpaque = true
+            }
+        })
         .onHover { hovering in
             if hovering {
                 // 鼠标聚焦于菜单窗口：取消关闭，保持显示。
@@ -53,12 +61,6 @@ struct MenuBarPopoverView: View {
         }
         .onAppear {
             appState.refreshPermissionStatus()
-            DispatchQueue.main.async {
-                popoverWindow = NSApplication.shared.keyWindow
-                // 窗口背景填满，避免内容上下出现透明边框。
-                popoverWindow?.backgroundColor = .windowBackgroundColor
-                popoverWindow?.isOpaque = true
-            }
         }
         .onDisappear {
             dismissTask?.cancel()
@@ -375,19 +377,29 @@ struct MenuBarPopoverView: View {
         closePopover()
     }
 
-    /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）。
-    /// 先模拟点击状态栏按钮让 SwiftUI 正常收起（同步内部状态、清除图标高亮）；
-    /// 若它没有生效，再直接关窗口并手动清除高亮，保证面板绝不残留。
+    /// 点击选项后立即关闭面板（总开关/刷新/更新进度除外，保留状态反馈）；
+    /// 鼠标移开不聚焦时由 onHover 在 300ms 后调用同一关闭路径。
+    /// 直接关面板窗口（v1.4.7 已验证有效）；不要模拟点击状态栏按钮——
+    /// performClick 会让 SwiftUI 重新呈现面板，导致面板不消失（v1.4.9 回归）。
+    /// 关窗后手动清除状态栏图标高亮，避免残留毛玻璃背景。
     private func closePopover() {
         dismissTask?.cancel()
         dismissTask = nil
-        guard let window = popoverWindow, window.isVisible else { return }
+        let window = (popoverWindow?.isVisible == true) ? popoverWindow : Self.findPopoverWindow()
+        window?.close()
         let button = Self.statusItemButton()
-        button?.performClick(nil)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            guard window.isVisible else { return }
-            window.close()
+        button?.isHighlighted = false
+        DispatchQueue.main.async {
             button?.isHighlighted = false
+        }
+    }
+
+    /// 兜底定位当前可见的面板窗口：宽度与面板一致、非状态栏窗口、非设置窗口。
+    private static func findPopoverWindow() -> NSWindow? {
+        NSApp.windows.first { window in
+            window.isVisible
+                && !String(describing: type(of: window)).contains("StatusBar")
+                && abs(window.frame.width - 288) < 2
         }
     }
 
@@ -408,6 +420,28 @@ struct MenuBarPopoverView: View {
             if let button = findStatusButton(in: subview) { return button }
         }
         return nil
+    }
+}
+
+// ============================================================================
+// 面板窗口定位：把 SwiftUI 内容实际所在的 NSWindow 回报出来
+// ============================================================================
+
+private struct PopoverWindowAccessor: NSViewRepresentable {
+    let onWindow: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in
+            if let window = view?.window { onWindow(window) }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { [weak nsView] in
+            if let window = nsView?.window { onWindow(window) }
+        }
     }
 }
 
