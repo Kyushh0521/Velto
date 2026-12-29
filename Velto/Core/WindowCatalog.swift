@@ -375,9 +375,9 @@ final class WindowCatalog {
         }
         result = deduped
 
-        // AX 未覆盖的普通窗口（如部分应用的独立面板）也补齐，确保不漏窗；
-        // 与已有窗口大面积重叠或同标题的视为同一窗口的重复条目，跳过。
-        for entry in unmatchedCG {
+        // CG 补齐仅当该应用没有任何 AX 标准窗口时：有 AX 窗口时，
+        // CG 列表里的多余条目多为画中画/辅助窗，追加进来就是空白重复图。
+        for entry in unmatchedCG where result.isEmpty {
             let duplicatesExisting = result.contains { existing in
                 if !entry.title.isEmpty, entry.title == existing.title {
                     return true
