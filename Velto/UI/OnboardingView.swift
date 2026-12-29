@@ -57,7 +57,7 @@ struct OnboardingView: View {
                     .font(.headline)
                 Text(L10n.t(
                     "• Hover a running app's Dock icon to preview its windows; ← → + Return picks one.\n• Hold ⌥ and tap Tab to cycle all windows.\n• Everything is customizable in Settings (menu bar icon).",
-                    "• 悬停运行中应用的 Dock 图标预览窗口，← → + 回车选择。\n• 按住 ⌥ 点按 Tab 循环全部窗口，输入文字可搜索。\n• 全部选项可在设置中自定义（菜单栏图标）。"
+                    "• 悬停运行中应用的 Dock 图标预览窗口，← → + 回车选择。\n• 按住 ⌥ 点按 Tab 循环全部窗口。\n• 全部选项可在设置中自定义（菜单栏图标）。"
                 ))
                 .font(.callout)
                 .foregroundStyle(.secondary)

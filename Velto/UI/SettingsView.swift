@@ -129,7 +129,7 @@ struct SettingsView: View {
                 Toggle(isOn: $appState.altTabSwitcherEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(appState.previewCustomization.switcherModifier.symbol)Tab 全窗口切换")
-                        Text("按住 \(appState.previewCustomization.switcherModifier.symbol) 点按 Tab 在全部窗口间循环（⇧ 反向），松开确认，Esc 取消，输入文字可搜索；\(appState.previewCustomization.switcherModifier.symbol)` 只切换当前应用的窗口")
+                        Text("按住 \(appState.previewCustomization.switcherModifier.symbol) 点按 Tab 在全部窗口间循环（⇧ 反向），松开确认，Esc 取消；\(appState.previewCustomization.switcherModifier.symbol)` 只切换当前应用的窗口")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

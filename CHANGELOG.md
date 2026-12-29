@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.11 — 2026-12-29
+- Menu bar popover: opaque window background, no transparent top/bottom strips
+- Dock preview retries when window enumeration transiently returns empty, so previews reliably appear
+- Full audit: type-to-search code and stale feature descriptions removed everywhere (app, READMEs); dead-code scan clean
+- 菜单面板透明边框修复；预览枚举失败自动重试；全面清理已删除功能的代码与描述
+
 ## v1.3.10 — 2026-12-29
 - Switcher lists only regular (Dock-visible) apps: background/accessory processes like loginwindow and MenuBarAgent are excluded
 - Cross-process duplicate windows (e.g. Shadowrocket appearing twice) are deduped by bundle ID + title

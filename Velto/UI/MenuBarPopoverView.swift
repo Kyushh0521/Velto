@@ -55,6 +55,9 @@ struct MenuBarPopoverView: View {
             appState.refreshPermissionStatus()
             DispatchQueue.main.async {
                 popoverWindow = NSApplication.shared.keyWindow
+                // 窗口背景填满，避免内容上下出现透明边框。
+                popoverWindow?.backgroundColor = .windowBackgroundColor
+                popoverWindow?.isOpaque = true
             }
         }
         .onDisappear {

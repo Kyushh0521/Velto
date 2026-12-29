@@ -279,7 +279,7 @@ final class DockPreviewController {
     // 预览展示与实时刷新
     // ------------------------------------------------------------------------
 
-    private func showPreview(for item: DockItemInfo) {
+    private func showPreview(for item: DockItemInfo, retryCount: Int = 0) {
         guard let app = resolveRunningApp(for: item) else {
             hide()
             return
@@ -291,7 +291,17 @@ final class DockPreviewController {
         }
         let windows = customization.limited(catalog.windows(for: app))
         guard !windows.isEmpty else {
-            hide()
+            // AX 偶发超时会枚举为空：鼠标仍停在图标上时自动重试，避免预览不出现。
+            if retryCount < 3, let key = pendingDockItemKey {
+                hoverTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled, let self, self.pendingDockItemKey == key else { return }
+                    self.hoverTask = nil
+                    self.showPreview(for: item, retryCount: retryCount + 1)
+                }
+            } else {
+                hide()
+            }
             return
         }
 
@@ -617,7 +627,7 @@ final class AltTabSwitcherController {
         eventTap.remove()
     }
 
-    /// 返回 true 表示吞掉该事件（切换器激活期间的 Tab/Esc/搜索输入不应落到前台应用）。
+    /// 返回 true 表示吞掉该事件（切换器激活期间的 Tab/Esc不应落到前台应用）。
     private static let eventTapCallback: CGEventTapCallBack = { _, type, event, userInfo in
         guard let userInfo else {
             return Unmanaged.passUnretained(event)
@@ -625,19 +635,8 @@ final class AltTabSwitcherController {
         let controller = Unmanaged<AltTabSwitcherController>.fromOpaque(userInfo).takeUnretainedValue()
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let flags = event.flags
-        var characters = ""
-        if type == .keyDown {
-            var length = 0
-            var buffer = [UniChar](repeating: 0, count: 4)
-            event.keyboardGetUnicodeString(
-                maxStringLength: buffer.count, actualStringLength: &length, unicodeString: &buffer
-            )
-            if length > 0 {
-                characters = String(utf16CodeUnits: buffer, count: length)
-            }
-        }
         let shouldConsume = MainActor.assumeIsolated {
-            controller.handleKeyEvent(type: type, keyCode: keyCode, flags: flags, characters: characters)
+            controller.handleKeyEvent(type: type, keyCode: keyCode, flags: flags)
         }
         return shouldConsume ? nil : Unmanaged.passUnretained(event)
     }
@@ -645,8 +644,7 @@ final class AltTabSwitcherController {
     private func handleKeyEvent(
         type: CGEventType,
         keyCode: Int64,
-        flags: CGEventFlags,
-        characters: String
+        flags: CGEventFlags
     ) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             eventTap.reenableIfDisabled()
@@ -698,25 +696,10 @@ final class AltTabSwitcherController {
         case Int64(kVK_Escape):
             cancel()
             return true
-        case Int64(kVK_Delete):
-            if !model.query.isEmpty {
-                model.query.removeLast()
-                model.selectedIndex = 0
-            }
-            return true
         case Int64(kVK_Return), Int64(kVK_ANSI_KeypadEnter):
             commit()
             return true
         default:
-            // 输入文字即搜索过滤（忽略带其他修饰键的组合键）。
-            if !otherModifiersHeld,
-               characters.count == 1,
-               let scalar = characters.unicodeScalars.first,
-               !CharacterSet.controlCharacters.contains(scalar) {
-                model.query += characters
-                model.selectedIndex = 0
-                return true
-            }
             return false
         }
     }
@@ -731,7 +714,6 @@ final class AltTabSwitcherController {
         pendingCommit = false
         pendingCycles = 0
         mouseLocationAtShow = nil
-        model.query = ""
         model.windows = []
         model.selectedIndex = 0
 

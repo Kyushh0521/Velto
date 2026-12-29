@@ -65,17 +65,6 @@ final class WindowPreviewLogicTests: XCTestCase {
         XCTAssertEqual(SwitcherSelection.initialIndex(count: 0, reverse: false), 0)
     }
 
-    func testSwitcherFilterMatchesAppNameAndTitle() {
-        let windows = [
-            makeWindow(id: "1", app: "Safari", title: "Apple 官网"),
-            makeWindow(id: "2", app: "Xcode", title: "Velto"),
-            makeWindow(id: "3", app: "Safari", title: "GitHub"),
-        ]
-        XCTAssertEqual(SwitcherSelection.filtered(windows, query: "").count, 3)
-        XCTAssertEqual(SwitcherSelection.filtered(windows, query: "safari").count, 2)
-        XCTAssertEqual(SwitcherSelection.filtered(windows, query: "velt").first?.id, "2")
-        XCTAssertTrue(SwitcherSelection.filtered(windows, query: "不存在").isEmpty)
-    }
 
     // MARK: - AX/CG 匹配
 

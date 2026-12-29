@@ -78,15 +78,6 @@ enum SwitcherSelection {
         return reverse ? count - 1 : 1
     }
 
-    /// 按应用名/窗口标题过滤（大小写不敏感，空查询返回全部）。
-    static func filtered(_ windows: [WindowDescriptor], query: String) -> [WindowDescriptor] {
-        let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return windows }
-        return windows.filter {
-            $0.appName.localizedCaseInsensitiveContains(trimmed)
-                || $0.title.localizedCaseInsensitiveContains(trimmed)
-        }
-    }
 }
 
 // ============================================================================
@@ -110,11 +101,8 @@ final class WindowSwitcherModel {
     var windows: [WindowDescriptor] = []
     var thumbnails: [CGWindowID: CGImage] = [:]
     var selectedIndex: Int = 0
-    var query: String = ""
 
-    var visibleWindows: [WindowDescriptor] {
-        SwitcherSelection.filtered(windows, query: query)
-    }
+    var visibleWindows: [WindowDescriptor] { windows }
 
     var selectedWindow: WindowDescriptor? {
         let visible = visibleWindows
@@ -311,14 +299,9 @@ struct WindowSwitcherView: View {
             HStack(spacing: 6) {
                 Image(systemName: "rectangle.stack")
                     .foregroundStyle(.secondary)
-                if model.query.isEmpty {
-                    Text(L10n.t("Switch windows · release to confirm", "切换窗口 · 松开确认"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(L10n.t("Search: \(model.query)", "搜索：\(model.query)"))
-                        .font(.caption.weight(.medium))
-                }
+                Text(L10n.t("Switch windows · release to confirm", "切换窗口 · 松开确认"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Text(L10n.t("\(model.visibleWindows.count) windows", "\(model.visibleWindows.count) 个窗口"))
                     .font(.caption)
@@ -327,7 +310,7 @@ struct WindowSwitcherView: View {
             .frame(height: WindowPreviewLayout.headerHeight - 8)
 
             if model.visibleWindows.isEmpty {
-                Text(L10n.t("No matching windows", "没有匹配的窗口"))
+                Text(L10n.t("No windows", "没有窗口"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)

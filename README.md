@@ -31,13 +31,13 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 
 ### Option+Tab window switcher
 - Option+Tab opens the full window list; keep tapping Tab to cycle, Shift reverses, release Option to confirm, Esc cancels
-- Type to filter by app name or window title
+- Windows sorted alphabetically (Chinese names first, then English)
 - Option+` switches between windows of the current app only
 
 ### Click a Dock icon to minimize / restore
 - Click the frontmost app's Dock icon to minimize all its windows (or hide the app); click again to restore them all
 - Middle-click a Dock icon to open a new window; optional global hotkey to minimize everything
-- Excluded-apps list, launch at login, menu bar icon styles, GitHub update checks
+- Excluded-apps list, launch at login, GitHub update checks
 
 ## Shortcuts
 
@@ -46,7 +46,6 @@ Velto is a macOS menu bar utility that brings taskbar-style window management to
 | Preview an app's windows | Hover its Dock icon |
 | Jump to a specific window | Click its thumbnail in the preview |
 | Cycle all windows | Hold Option, tap Tab (Shift reverses, release Option to confirm, Esc cancels) |
-| Filter the switcher | Type while Option+Tab is open |
 | Current app's windows only | Option+` |
 | Minimize / restore an app | Click its Dock icon |
 | New window | Middle-click its Dock icon |
