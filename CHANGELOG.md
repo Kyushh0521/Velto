@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.3 — 2026-12-30
+- Switcher no longer flashes 3 columns before settling to 4: the panel now fades in without the scale animation (which briefly narrowed it below 4-column width) and layout completes at final size before first display
+- 切换器打开瞬间不再先 3 列后 4 列：面板改为只淡入不缩放（缩放期间宽度不足会少排一列），且显示前先按最终尺寸完成布局
+
 ## v1.5.2 — 2026-12-30
 - Switcher commit is now instant: releasing the modifier hides the switcher list in the same frame (no animation), then the selected window is raised on the next runloop cycle so AX work can never delay the panel disappearing; mouse-click selection follows the same order
 - 切换器确认改为即时：松开修饰键当帧隐藏切换列表（无动画），下一帧再激活选中窗口，AX 操作不再拖慢面板消失；鼠标点选同序

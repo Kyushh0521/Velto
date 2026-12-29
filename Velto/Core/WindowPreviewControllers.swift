@@ -121,15 +121,21 @@ final class EventTapHandle {
 
 @MainActor
 enum PanelAnimator {
-    static func show(_ panel: WindowPreviewPanel, animated: Bool, makeKey: Bool = false) {
+    static func show(
+        _ panel: WindowPreviewPanel,
+        animated: Bool,
+        makeKey: Bool = false,
+        scale: Bool = true
+    ) {
         let finalFrame = panel.frame
         guard animated else {
             panel.alphaValue = 1
             if makeKey { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
             return
         }
-        let insetX = finalFrame.width * 0.02
-        let insetY = finalFrame.height * 0.02
+        // scale=false 时只淡入不缩放：切换器网格在缩放期间会因宽度不足少排一列。
+        let insetX = scale ? finalFrame.width * 0.02 : 0
+        let insetY = scale ? finalFrame.height * 0.02 : 0
         panel.setFrame(finalFrame.insetBy(dx: insetX, dy: insetY), display: false)
         panel.alphaValue = 0
         if makeKey { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
@@ -896,7 +902,15 @@ final class AltTabSwitcherController {
         )
         panel.setFrame(CGRect(origin: origin, size: size), display: true)
         panel.allowsKey = true
-        PanelAnimator.show(panel, animated: customization.panelAnimationEnabled, makeKey: true)
+        // 显示前先按最终尺寸完成布局，避免首帧按旧宽度排版（3 列闪成 4 列）。
+        panel.contentView?.layoutSubtreeIfNeeded()
+        panel.displayIfNeeded()
+        PanelAnimator.show(
+            panel,
+            animated: customization.panelAnimationEnabled,
+            makeKey: true,
+            scale: false
+        )
     }
 
     private func makePanel() -> WindowPreviewPanel {
