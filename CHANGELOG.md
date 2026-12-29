@@ -6,7 +6,7 @@ Consolidated release rolling up the rapid v1.3.1–v1.3.14 iterations.
 - Permissions survive updates: fixed designated-requirement signing (bundle ID only) for Accessibility and Screen Recording, with reset & re-grant helpers in Settings
 - Duplicate/blank previews fixed at the root: CG helper/PiP windows no longer appended, title-less entries dropped, cross-process duplicates deduped, background/accessory processes excluded from the switcher
 - Switcher: grouping and type-to-search removed; alphabetical order (Chinese first, then English); panel hides instantly on commit; window list syncs while open so closed windows vanish
-- Dock preview: click/right/middle-click and control buttons suppress the preview until the mouse leaves and returns (with 1.2s expiry so hover never gets stuck); enumeration retries; window list syncs while open
+- Dock preview: click/right/middle-click and control buttons suppress the preview until the mouse leaves and returns (with 0.5s expiry so hover never gets stuck); enumeration retries; window list syncs while open
 - Preview control buttons in macOS 26 Liquid Glass style (frosted material, translucent traffic-light colors)
 - Menu bar popover: opaque background (no transparent strips), auto-dismisses after the mouse leaves without closing the Settings window
 - About page author Winston; open-source credit to QingTengStudio (ClickAgain)

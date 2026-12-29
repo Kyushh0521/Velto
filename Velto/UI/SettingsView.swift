@@ -120,7 +120,7 @@ struct SettingsView: View {
                 Toggle(isOn: $appState.dockPreviewEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.t("Live window previews on Dock hover", "悬停 Dock 图标显示实时窗口预览"))
-                        Text(L10n.t("Hover a running app to preview all its windows (including minimized and other desktops). Click a thumbnail to jump to that window; hover for close/minimize/full-screen/quit. Arrow keys + Return also work.", "悬停运行中应用的图标，预览其全部窗口（含最小化与其它桌面），点击任意缩略图直接切换到该窗口；悬停缩略图可关闭、最小化、全屏或退出；也可用方向键+回车选择"))
+                        Text(L10n.t("Hover a running app to preview all its windows (including minimized and other desktops). Click a thumbnail to jump to that window; hover for close/minimize/full-screen/quit. Arrow keys + Return also work. Clicking a Dock icon or control suppresses the preview until the mouse leaves and returns.", "悬停运行中应用的图标，预览其全部窗口（含最小化与其它桌面），点击任意缩略图直接切换到该窗口；悬停缩略图可关闭、最小化、全屏或退出；也可用方向键+回车选择"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

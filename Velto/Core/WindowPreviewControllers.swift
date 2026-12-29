@@ -225,7 +225,7 @@ final class DockPreviewController {
         if key == suppressedDockItemKey {
             // 抑制只在短时间内有效：鼠标快速移动可能漏掉离开事件，
             // 过期后自动解除，避免之后悬停永远不显示。
-            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 1.2 {
+            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 0.5 {
                 return
             }
             suppressedDockItemKey = nil
@@ -771,7 +771,7 @@ final class AltTabSwitcherController {
 
             // 切换器打开期间同步窗口列表，已关闭窗口立即移除（保持当前选择）。
             while !Task.isCancelled, self.isActive {
-                try? await Task.sleep(for: .milliseconds(900))
+                try? await Task.sleep(for: .milliseconds(500))
                 guard !Task.isCancelled, self.isActive else { return }
                 var fresh = await self.catalog.allWindows(excludingBundleIdentifiers: excluded)
                 if currentAppOnly, let frontmostPID {
