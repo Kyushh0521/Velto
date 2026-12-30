@@ -21,6 +21,13 @@ final class DockInspector {
     private var cachedDockElement: AXUIElement?
     private var bundleIdentifierCache: [URL: String?] = [:]
 
+    /// Dock 选中图标变化回调（AXObserver，DockDoor 同款双信号之一）：
+    /// 系统主动通知悬停图标，不依赖鼠标事件与命中测试，nil 表示无选中。
+    var onSelectedItemChanged: ((DockItemInfo?) -> Void)?
+    private var selectedItemObserver: AXObserver?
+    private var observedListElement: AXUIElement?
+    private var observedDockPID: pid_t?
+
     /// 返回当前所有活跃显示器的 Quartz 全局坐标系矩形（与 CGEvent.location 坐标系一致）。
     func activeDisplayBounds() -> [CGRect] {
         var displayCount: UInt32 = 0
@@ -79,6 +86,97 @@ final class DockInspector {
     func invalidateDockCache() {
         cachedDockPID = nil
         cachedDockElement = nil
+    }
+
+    // ------------------------------------------------------------------------
+    // AXObserver 订阅 Dock 选中图标变化（参考 DockDoor 的 DockObserver）：
+    // 鼠标事件/命中测试偶尔丢失时，这条系统通知仍能驱动预览出现与消失。
+    // ------------------------------------------------------------------------
+
+    func startObservingSelectedItem() {
+        guard let dockApp = NSRunningApplication.runningApplications(
+            withBundleIdentifier: Self.dockBundleIdentifier
+        ).first else { return }
+        let pid = dockApp.processIdentifier
+        if observedDockPID == pid, selectedItemObserver != nil { return }
+        stopObservingSelectedItem()
+        invalidateDockCache()
+        guard let dockElement = resolveDockElement(),
+              let list = dockListElement(of: dockElement) else { return }
+        var observer: AXObserver?
+        guard AXObserverCreate(pid, Self.selectedItemCallback, &observer) == .success,
+              let observer else { return }
+        let refcon = Unmanaged.passUnretained(self).toOpaque()
+        guard AXObserverAddNotification(
+            observer, list, kAXSelectedChildrenChangedNotification as CFString, refcon
+        ) == .success else { return }
+        CFRunLoopAddSource(
+            CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes
+        )
+        selectedItemObserver = observer
+        observedListElement = list
+        observedDockPID = pid
+    }
+
+    func stopObservingSelectedItem() {
+        if let observer = selectedItemObserver {
+            if let list = observedListElement {
+                AXObserverRemoveNotification(
+                    observer, list, kAXSelectedChildrenChangedNotification as CFString
+                )
+            }
+            CFRunLoopRemoveSource(
+                CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes
+            )
+        }
+        selectedItemObserver = nil
+        observedListElement = nil
+        observedDockPID = nil
+    }
+
+    /// Dock 进程是否已重启（PID 变化则观察者失效，需重建）。
+    var isObservingCurrentDock: Bool {
+        guard selectedItemObserver != nil, let observedDockPID else { return false }
+        let current = NSRunningApplication.runningApplications(
+            withBundleIdentifier: Self.dockBundleIdentifier
+        ).first?.processIdentifier
+        return current == observedDockPID
+    }
+
+    private static let selectedItemCallback: AXObserverCallback = { _, _, _, refcon in
+        guard let refcon else { return }
+        let inspector = Unmanaged<DockInspector>.fromOpaque(refcon).takeUnretainedValue()
+        MainActor.assumeIsolated {
+            inspector.handleSelectedItemChanged()
+        }
+    }
+
+    private func handleSelectedItemChanged() {
+        guard let list = observedListElement else { return }
+        var selectedRef: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(
+            list, kAXSelectedChildrenAttribute as CFString, &selectedRef
+        )
+        guard status == .success,
+              let selected = selectedRef as? [AXUIElement],
+              let first = selected.first else {
+            onSelectedItemChanged?(nil)
+            return
+        }
+        onSelectedItemChanged?(extractDockItemInfo(from: first))
+    }
+
+    private func dockListElement(of dockElement: AXUIElement) -> AXUIElement? {
+        var childrenRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(
+            dockElement, kAXChildrenAttribute as CFString, &childrenRef
+        ) == .success,
+              let children = childrenRef as? [AXUIElement] else {
+            return nil
+        }
+        return children.first {
+            WindowAccessBridge.copyStringAttribute(kAXRoleAttribute, from: $0) == "AXList"
+        }
     }
 
     // ========================================================================

@@ -211,6 +211,8 @@ final class DockPreviewController {
     /// 点击后抑制预览的图标：鼠标一直停在图标上就一直不显示，
     /// 移走再放回来才解除（避免挡住 Dock 右键菜单、点击后立刻重弹）。
     private var suppressedDockItemKey: String?
+    private var suppressedItemFrame: CGRect?
+    private var hoverTaskStartedAt: Date?
     /// 滑动消失动画进行中；鼠标回来时取消，动画完成回调据此不再下线面板。
     private var isHiding = false
 
@@ -244,7 +246,9 @@ final class DockPreviewController {
         guard let item, item.isApplicationDockItem, item.isRunning else {
             pendingDockItemKey = nil
             suppressedDockItemKey = nil
+            suppressedItemFrame = nil
             hoverTask?.cancel()
+            hoverTask = nil
             hideIfMouseOutside(location: location)
             return
         }
@@ -252,7 +256,14 @@ final class DockPreviewController {
         let key = dockItemKey(item)
         if key == suppressedDockItemKey {
             // 点击后抑制：鼠标不离开图标就一直不显示，移走再回来才解除。
-            return
+            // 以鼠标实际位置判定离开，不依赖离开事件是否送达，避免抑制卡死。
+            if let frame = suppressedItemFrame,
+               !frame.insetBy(dx: -8, dy: -8).contains(location) {
+                suppressedDockItemKey = nil
+                suppressedItemFrame = nil
+            } else {
+                return
+            }
         }
         suppressedDockItemKey = nil
         if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
@@ -261,10 +272,21 @@ final class DockPreviewController {
             if let frame = item.frame {
                 currentDockItemFrame = frame
             }
-            // 面板没显示出来且没有待触发任务（上次弹出失败/被隐藏）时重新武装，
-            // 避免必须移开再放回多次才出现。
-            if panel?.isVisible != true, hoverTask == nil {
-                armHoverTask(for: item, key: key)
+            // 面板没显示出来时重新武装：无待触发任务，或任务已超时残留
+            // （被取消但引用未清），避免移开再放回也不出现。
+            if panel?.isVisible != true {
+                let stale = hoverTaskStartedAt
+                    .map { Date().timeIntervalSince($0) > Double(customization.hoverDelayMs) / 1000 + 0.8 }
+                    ?? true
+                if hoverTask == nil || stale {
+                    armHoverTask(for: item, key: key)
+                }
+            } else if let panel, panel.alphaValue < 0.9, !isHiding {
+                // 面板假可见（动画残留导致透明）：恢复显示。
+                panel.alphaValue = 1
+                if !model.windows.isEmpty {
+                    positionPanel(panel, itemFrame: currentDockItemFrame, windows: model.windows)
+                }
             }
             return
         }
@@ -276,6 +298,7 @@ final class DockPreviewController {
     private func armHoverTask(for item: DockItemInfo, key: String) {
         startKeyboardNavigation()
         hoverTask?.cancel()
+        hoverTaskStartedAt = Date()
         let hoverDelayMs = customization.hoverDelayMs
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(hoverDelayMs))
@@ -409,6 +432,7 @@ final class DockPreviewController {
     /// 操作后立即隐藏并抑制预览，鼠标移开图标再放回才重新显示。
     private func suppressAndHide() {
         suppressedDockItemKey = pendingDockItemKey
+        suppressedItemFrame = currentDockItemFrame
         hide()
     }
 
@@ -508,6 +532,7 @@ final class DockPreviewController {
             }
             if let currentDockItemFrame, currentDockItemFrame.contains(location) {
                 suppressedDockItemKey = pendingDockItemKey
+                suppressedItemFrame = currentDockItemFrame
             }
             hide()
             return false

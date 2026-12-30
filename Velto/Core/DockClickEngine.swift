@@ -67,6 +67,8 @@ final class DockClickEngine {
     /// 避免鼠标快速移到图标上停住时悬停事件丢失、预览不出现。
     private var pendingHoverLocation: CGPoint?
     private var pendingHoverTask: Task<Void, Never>?
+    /// 健康检查：事件监听被系统禁用、Dock 重启导致观察者失效时自动恢复。
+    private var healthCheckTask: Task<Void, Never>?
     private var cachedDisplayBounds: [CGRect] = []
     private var displayBoundsCacheTime: TimeInterval = 0
 
@@ -93,6 +95,7 @@ final class DockClickEngine {
 
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: true)
+            startDockObservation()
             status = .running
             return
         }
@@ -128,6 +131,7 @@ final class DockClickEngine {
         eventTap = tap
         runLoopSource = source
         installWakeObserver()
+        startDockObservation()
         status = .running
         Self.logger.info("DockClickEngine 已启动")
     }
@@ -145,6 +149,9 @@ final class DockClickEngine {
         pendingRestoreCandidate = nil
         pendingMiddleDownRecord = nil
         lastHoverItem = nil
+        healthCheckTask?.cancel()
+        healthCheckTask = nil
+        dockInspector.stopObservingSelectedItem()
         removeWakeObserver()
         stopEventTapOnly()
         status = .stopped
@@ -183,8 +190,39 @@ final class DockClickEngine {
         }
     }
 
+    /// 启动 Dock 选中图标观察（双信号）与健康检查。
+    private func startDockObservation() {
+        dockInspector.onSelectedItemChanged = { [weak self] item in
+            guard let self, self.config.isEnabled, self.config.dockPreviewEnabled else {
+                return
+            }
+            let cocoa = NSEvent.mouseLocation
+            let primaryHeight = NSScreen.screens.first?.frame.height ?? cocoa.y
+            let location = CGPoint(x: cocoa.x, y: primaryHeight - cocoa.y)
+            self.lastHoverItem = item
+            self.onDockHover?(item, location)
+        }
+        dockInspector.startObservingSelectedItem()
+        healthCheckTask?.cancel()
+        healthCheckTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self else { return }
+                if let tap = self.eventTap, !CGEvent.tapIsEnabled(tap: tap) {
+                    CGEvent.tapEnable(tap: tap, enable: true)
+                    Self.logger.warning("健康检查发现事件监听被禁用，已重新启用")
+                }
+                if !self.dockInspector.isObservingCurrentDock {
+                    self.dockInspector.startObservingSelectedItem()
+                }
+            }
+        }
+    }
+
     private func handleSystemWake() {
         dockInspector.invalidateDockCache()
+        dockInspector.stopObservingSelectedItem()
+        startDockObservation()
         cachedDisplayBounds = []
         lastHoverItem = nil
         pendingDownRecord = nil
