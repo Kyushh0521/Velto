@@ -147,20 +147,42 @@ enum PanelAnimator {
         }
     }
 
-    static func hide(_ panel: WindowPreviewPanel?, animated: Bool) {
+    /// slideToward 非 nil 时向 Dock 方向滑动并淡出（鼠标移开消失）；
+    /// completion 返回 false 表示动画已被取消（如鼠标又回来），不再下线面板。
+    static func hide(
+        _ panel: WindowPreviewPanel?,
+        animated: Bool,
+        slideToward edge: DockEdge? = nil,
+        completion: @escaping @MainActor () -> Bool = { true }
+    ) {
         guard let panel, panel.isVisible else { return }
         guard animated else {
             panel.orderOut(nil)
             panel.alphaValue = 1
             return
         }
+        var targetFrame = panel.frame
+        if let edge {
+            let distance: CGFloat = 28
+            switch edge {
+            case .bottom: targetFrame.origin.y -= distance
+            case .left: targetFrame.origin.x -= distance
+            case .right: targetFrame.origin.x += distance
+            }
+        }
         NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.12
+            context.duration = edge == nil ? 0.12 : 0.18
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0
+            if edge != nil {
+                panel.animator().setFrame(targetFrame, display: true)
+            }
         }, completionHandler: {
-            panel.orderOut(nil)
-            panel.alphaValue = 1
+            MainActor.assumeIsolated {
+                guard completion() else { return }
+                panel.orderOut(nil)
+                panel.alphaValue = 1
+            }
         })
     }
 }
@@ -174,8 +196,6 @@ final class DockPreviewController {
     private static let logger = Logger(subsystem: "com.winstonlab.velto", category: "DockPreview")
     /// 用户自定义参数（悬停延迟、缩略图上限、刷新率），由 AppState 同步。
     var customization = PreviewCustomization()
-    /// 鼠标离开图标/面板后的关闭宽限，容忍移动途中的短暂越界。
-    private static let hideGraceDelay: Duration = .milliseconds(280)
 
     private let catalog: WindowCatalog
     private let thumbnailService: WindowThumbnailService
@@ -184,15 +204,15 @@ final class DockPreviewController {
 
     private var hoverTask: Task<Void, Never>?
     private var liveRefreshTask: Task<Void, Never>?
-    private var hideTask: Task<Void, Never>?
     private var currentAppPID: pid_t?
     private var currentDockItemFrame: CGRect?
+    private var currentDockEdge: DockEdge = .bottom
     private var pendingDockItemKey: String?
-    /// 右键/中键后抑制预览的图标，鼠标离开该图标后解除（避免挡住 Dock 右键菜单）。
+    /// 点击后抑制预览的图标：鼠标一直停在图标上就一直不显示，
+    /// 移走再放回来才解除（避免挡住 Dock 右键菜单、点击后立刻重弹）。
     private var suppressedDockItemKey: String?
-    private var suppressedAt: Date?
-    /// 右键/中键菜单期间抑制不自动过期，直到鼠标离开图标（菜单可能停留很久）。
-    private var suppressedUntilLeave = false
+    /// 滑动消失动画进行中；鼠标回来时取消，动画完成回调据此不再下线面板。
+    private var isHiding = false
 
     var isEnabled = false {
         didSet {
@@ -224,32 +244,20 @@ final class DockPreviewController {
         guard let item, item.isApplicationDockItem, item.isRunning else {
             pendingDockItemKey = nil
             suppressedDockItemKey = nil
-            suppressedUntilLeave = false
             hoverTask?.cancel()
-            scheduleHideIfMouseOutside(location: location)
+            hideIfMouseOutside(location: location)
             return
         }
 
         let key = dockItemKey(item)
         if key == suppressedDockItemKey {
-            // 抑制只在短时间内有效：鼠标快速移动可能漏掉离开事件，
-            // 过期后自动解除，避免之后悬停永远不显示。
-            if suppressedUntilLeave {
-                return
-            }
-            if let suppressedAt, Date().timeIntervalSince(suppressedAt) < 1.0 {
-                return
-            }
-            suppressedDockItemKey = nil
-            suppressedAt = nil
-            suppressedUntilLeave = false
-            pendingDockItemKey = nil
+            // 点击后抑制：鼠标不离开图标就一直不显示，移走再回来才解除。
+            return
         }
         suppressedDockItemKey = nil
         if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
-            // 仍停留在同一图标：取消待关闭状态即可。
-            hideTask?.cancel()
-            hideTask = nil
+            // 仍停留在同一图标：若正在滑动消失则取消动画恢复显示。
+            cancelHideAnimation()
             if let frame = item.frame {
                 currentDockItemFrame = frame
             }
@@ -280,20 +288,47 @@ final class DockPreviewController {
     /// 面板可见期间的鼠标移动（任意位置），用于判断是否离开图标与面板。
     func mouseMoved(location: CGPoint) {
         guard panel?.isVisible == true else { return }
-        scheduleHideIfMouseOutside(location: location)
+        hideIfMouseOutside(location: location)
     }
 
-    func hide() {
+    /// 立即消失（点击、Esc 等）；slide=true 时向 Dock 滑动淡出（鼠标移开）。
+    func hide(slide: Bool = false) {
         hoverTask?.cancel()
         hoverTask = nil
-        hideTask?.cancel()
-        hideTask = nil
         liveRefreshTask?.cancel()
         liveRefreshTask = nil
         pendingDockItemKey = nil
         currentAppPID = nil
         stopKeyboardNavigation()
-        PanelAnimator.hide(panel, animated: customization.panelAnimationEnabled)
+        if slide, customization.panelAnimationEnabled {
+            isHiding = true
+            PanelAnimator.hide(
+                panel,
+                animated: true,
+                slideToward: currentDockEdge
+            ) { [weak self] in
+                guard let self, self.isHiding else { return false }
+                self.isHiding = false
+                return true
+            }
+        } else {
+            isHiding = false
+            PanelAnimator.hide(panel, animated: false)
+        }
+    }
+
+    /// 鼠标在滑动消失期间回到图标/面板：取消动画，恢复不透明并回到原位。
+    private func cancelHideAnimation() {
+        guard isHiding else { return }
+        isHiding = false
+        guard let panel else { return }
+        panel.contentView?.layer?.removeAllAnimations()
+        panel.alphaValue = 1
+        if !model.windows.isEmpty {
+            positionPanel(panel, itemFrame: currentDockItemFrame, windows: model.windows)
+        }
+        startKeyboardNavigation()
+        startLiveRefresh()
     }
 
     // ------------------------------------------------------------------------
@@ -301,6 +336,7 @@ final class DockPreviewController {
     // ------------------------------------------------------------------------
 
     private func showPreview(for item: DockItemInfo, retryCount: Int = 0) {
+        isHiding = false
         guard let app = resolveRunningApp(for: item) else {
             hide()
             return
@@ -370,11 +406,9 @@ final class DockPreviewController {
         return panel
     }
 
-    /// 关闭/最小化后刷新窗口列表；无窗口剩余时关闭面板。
-    /// 操作后隐藏并抑制预览，鼠标移开再放回才重新显示。
+    /// 操作后立即隐藏并抑制预览，鼠标移开图标再放回才重新显示。
     private func suppressAndHide() {
         suppressedDockItemKey = pendingDockItemKey
-        suppressedAt = Date()
         hide()
     }
 
@@ -413,7 +447,9 @@ final class DockPreviewController {
         }
     }
 
-    private func scheduleHideIfMouseOutside(location: CGPoint) {
+    /// 鼠标离开图标与面板即立刻滑动消失（无宽限延迟）；
+    /// 图标/面板判定带容差，两者之间的间隙不触发消失。
+    private func hideIfMouseOutside(location: CGPoint) {
         guard panel?.isVisible == true else { return }
         let cocoaLocation = ScreenCoordinateConverter.cocoaPoint(fromQuartz: location)
         let insidePanel = panel?.frame.insetBy(dx: -6, dy: -6).contains(cocoaLocation) ?? false
@@ -421,16 +457,10 @@ final class DockPreviewController {
             .map { ScreenCoordinateConverter.cocoaRect(fromQuartz: $0).insetBy(dx: -4, dy: -4).contains(cocoaLocation) }
             ?? false
         if insidePanel || insideItem {
-            hideTask?.cancel()
-            hideTask = nil
+            cancelHideAnimation()
             return
         }
-        guard hideTask == nil else { return }
-        hideTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.hideGraceDelay)
-            guard !Task.isCancelled else { return }
-            self?.hide()
-        }
+        hide(slide: true)
     }
 
     // ------------------------------------------------------------------------
@@ -468,17 +498,17 @@ final class DockPreviewController {
             keyEventTap.reenableIfDisabled()
             return false
         }
-        // 左键/右键/中键：立即隐藏预览并抑制到鼠标离开图标——
-        // 点击 Dock 打开/最小化后不再弹预览，右键菜单也不被挡；事件放行。
+        // 左键/右键/中键：立即隐藏预览；点在 Dock 图标上时抑制到鼠标
+        // 离开图标再回来——一直停在图标上就一直不显示，右键菜单也不被挡。
         if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
             // 点击预览面板本身（选窗口）不抑制，交给卡片点击处理。
             if let panel, panel.isVisible,
                ScreenCoordinateConverter.quartzRect(fromCocoa: panel.frame).contains(location) {
                 return false
             }
-            suppressedDockItemKey = pendingDockItemKey
-            suppressedAt = Date()
-            suppressedUntilLeave = type != .leftMouseDown
+            if let currentDockItemFrame, currentDockItemFrame.contains(location) {
+                suppressedDockItemKey = pendingDockItemKey
+            }
             hide()
             return false
         }
@@ -528,7 +558,10 @@ final class DockPreviewController {
         var origin = CGPoint(x: anchorPoint.x - size.width / 2, y: visible.minY + 8)
         if let itemFrame, let itemCocoaFrame {
             let screenQuartz = ScreenCoordinateConverter.quartzRect(fromCocoa: screen.frame)
-            switch WindowPreviewLayout.dockEdge(itemFrame: itemFrame, screenFrame: screenQuartz) {
+            currentDockEdge = WindowPreviewLayout.dockEdge(
+                itemFrame: itemFrame, screenFrame: screenQuartz
+            )
+            switch currentDockEdge {
             case .bottom:
                 origin.y = itemCocoaFrame.maxY + 10
             case .left:

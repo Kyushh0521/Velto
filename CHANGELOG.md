@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.5 — 2026-12-30
+- Preview dismissal reworked: clicking a Dock app icon hides the preview immediately and suppresses it until the pointer leaves the icon and returns (staying on the icon never re-shows it, no more 1s expiry); moving the pointer away from icon and panel now hides immediately with a slide-toward-the-Dock fade animation (direction follows Dock position), no more 280ms grace delay
+- 预览消失逻辑修改：点击 Dock 应用图标立刻消失，鼠标一直停在图标上就一直不显示，移走再放回来才显示（取消 1 秒过期）；鼠标移开图标与面板立刻消失，带向 Dock 方向滑动淡出动画（方向随 Dock 位置），取消 280ms 宽限
+
 ## v1.5.4 — 2026-12-30
 - Phantom windows from apps like Quark （分享链接/照片查看器 never opened) no longer appear in previews/switcher: window filtering now uses the AltTab approach — CGSCopyWindowsWithOptionsAndTags enumerates truly visible windows across all Spaces, and created-but-hidden helper windows are dropped (minimized, hidden-app, and inactive native tab windows are kept)
 - 夸克网盘等应用未打开的幻影窗口（分享链接/照片查看器）不再出现在预览/切换器：改用 AltTab 的成熟过滤——以 CGSCopyWindowsWithOptionsAndTags 枚举所有桌面真正可见的窗口，已创建但隐藏的辅助窗被过滤（最小化、隐藏应用、非活动原生标签页保留）
