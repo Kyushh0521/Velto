@@ -147,12 +147,12 @@ enum PanelAnimator {
         }
     }
 
-    /// slideToward 非 nil 时向 Dock 方向滑动并淡出（鼠标移开消失）；
-    /// completion 返回 false 表示动画已被取消（如鼠标又回来），不再下线面板。
+    /// 淡出消失；completion 返回 false 表示动画已被取消
+    /// （如鼠标又回来），不再下线面板。
     static func hide(
         _ panel: WindowPreviewPanel?,
         animated: Bool,
-        slideToward edge: DockEdge? = nil,
+        duration: TimeInterval = 0.12,
         completion: @escaping @MainActor () -> Bool = { true }
     ) {
         guard let panel, panel.isVisible else { return }
@@ -161,22 +161,10 @@ enum PanelAnimator {
             panel.alphaValue = 1
             return
         }
-        var targetFrame = panel.frame
-        if let edge {
-            let distance: CGFloat = 28
-            switch edge {
-            case .bottom: targetFrame.origin.y -= distance
-            case .left: targetFrame.origin.x -= distance
-            case .right: targetFrame.origin.x += distance
-            }
-        }
         NSAnimationContext.runAnimationGroup({ context in
-            context.duration = edge == nil ? 0.12 : 0.18
+            context.duration = duration
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0
-            if edge != nil {
-                panel.animator().setFrame(targetFrame, display: true)
-            }
         }, completionHandler: {
             MainActor.assumeIsolated {
                 guard completion() else { return }
@@ -206,14 +194,13 @@ final class DockPreviewController {
     private var liveRefreshTask: Task<Void, Never>?
     private var currentAppPID: pid_t?
     private var currentDockItemFrame: CGRect?
-    private var currentDockEdge: DockEdge = .bottom
     private var pendingDockItemKey: String?
     /// 点击后抑制预览的图标：鼠标一直停在图标上就一直不显示，
     /// 移走再放回来才解除（避免挡住 Dock 右键菜单、点击后立刻重弹）。
     private var suppressedDockItemKey: String?
     private var suppressedItemFrame: CGRect?
     private var hoverTaskStartedAt: Date?
-    /// 滑动消失动画进行中；鼠标回来时取消，动画完成回调据此不再下线面板。
+    /// 淡出动画进行中；鼠标回来时取消，动画完成回调据此不再下线面板。
     private var isHiding = false
 
     var isEnabled = false {
@@ -267,7 +254,7 @@ final class DockPreviewController {
         }
         suppressedDockItemKey = nil
         if key == pendingDockItemKey || currentAppPID == resolvedPID(for: item) {
-            // 仍停留在同一图标：若正在滑动消失则取消动画恢复显示。
+            // 仍停留在同一图标：若正在淡出则取消动画恢复显示。
             cancelHideAnimation()
             if let frame = item.frame {
                 currentDockItemFrame = frame
@@ -314,8 +301,8 @@ final class DockPreviewController {
         hideIfMouseOutside(location: location)
     }
 
-    /// 立即消失（点击、Esc 等）；slide=true 时向 Dock 滑动淡出（鼠标移开）。
-    func hide(slide: Bool = false) {
+    /// 立即消失（点击、Esc 等）；fade=true 时 180ms 淡出（鼠标移开）。
+    func hide(fade: Bool = false) {
         hoverTask?.cancel()
         hoverTask = nil
         liveRefreshTask?.cancel()
@@ -323,12 +310,12 @@ final class DockPreviewController {
         pendingDockItemKey = nil
         currentAppPID = nil
         stopKeyboardNavigation()
-        if slide, customization.panelAnimationEnabled {
+        if fade, customization.panelAnimationEnabled {
             isHiding = true
             PanelAnimator.hide(
                 panel,
                 animated: true,
-                slideToward: currentDockEdge
+                duration: 0.18
             ) { [weak self] in
                 guard let self, self.isHiding else { return false }
                 self.isHiding = false
@@ -340,7 +327,7 @@ final class DockPreviewController {
         }
     }
 
-    /// 鼠标在滑动消失期间回到图标/面板：取消动画，恢复不透明并回到原位。
+    /// 鼠标在淡出期间回到图标/面板：取消动画，恢复不透明并回到原位。
     private func cancelHideAnimation() {
         guard isHiding else { return }
         isHiding = false
@@ -471,7 +458,7 @@ final class DockPreviewController {
         }
     }
 
-    /// 鼠标离开图标与面板即立刻滑动消失（无宽限延迟）；
+    /// 鼠标离开图标与面板即立刻淡出消失（无宽限延迟）；
     /// 图标/面板判定带容差，两者之间的间隙不触发消失。
     private func hideIfMouseOutside(location: CGPoint) {
         guard panel?.isVisible == true else { return }
@@ -484,7 +471,7 @@ final class DockPreviewController {
             cancelHideAnimation()
             return
         }
-        hide(slide: true)
+        hide(fade: true)
     }
 
     // ------------------------------------------------------------------------
@@ -583,10 +570,7 @@ final class DockPreviewController {
         var origin = CGPoint(x: anchorPoint.x - size.width / 2, y: visible.minY + 8)
         if let itemFrame, let itemCocoaFrame {
             let screenQuartz = ScreenCoordinateConverter.quartzRect(fromCocoa: screen.frame)
-            currentDockEdge = WindowPreviewLayout.dockEdge(
-                itemFrame: itemFrame, screenFrame: screenQuartz
-            )
-            switch currentDockEdge {
+            switch WindowPreviewLayout.dockEdge(itemFrame: itemFrame, screenFrame: screenQuartz) {
             case .bottom:
                 origin.y = itemCocoaFrame.maxY + 10
             case .left:

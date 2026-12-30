@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.7 — 2026-12-30
+- Mouse-away preview dismissal is now a plain 180ms fade-out; removed the slide-toward-the-Dock animation and its code
+- 鼠标移开预览消失改为直接 180ms 淡出，移除向 Dock 滑动动画及其代码
+
 ## v1.5.6 — 2026-12-30
 - Fixed hover previews occasionally never appearing even after moving away and back: added DockDoor-style dual-signal hover detection (AXObserver on the Dock's selected item, in addition to mouse tracking), a 5s health check that re-enables a system-disabled event tap and rebuilds the Dock observer after Dock restarts, click-suppression that clears by actual pointer position instead of relying on a leave event, and self-healing for stale hover tasks / invisible-but-shown panels
 - 修复偶尔悬停无预览、移开再放回也不出现：新增 DockDoor 式双信号悬停检测（AXObserver 订阅 Dock 选中图标，与鼠标追踪并行）、5 秒健康检查（事件监听被系统禁用自动重开、Dock 重启后重建观察者）、点击抑制按鼠标实际位置解除而非依赖离开事件、残留悬停任务与假可见面板自愈
